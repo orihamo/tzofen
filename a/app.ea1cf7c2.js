@@ -15,6 +15,15 @@
 function safeUrl(u, only){
   try{ const x = new URL(String(u || "").trim()); return (only || ["http:","https:","mailto:","tel:"]).includes(x.protocol) ? x.href : "" }catch(e){ return "" }
 }
+const STUDY_ORIGIN = "https://orihamo.github.io";
+function studyOf(s){
+  if (!s || typeof s !== "object") return null;
+  try{
+    const u = new URL(String(s.url || "").trim());
+    if (u.origin !== STUDY_ORIGIN || u.search || /[#&][dk]=/.test(u.hash)) return null;
+    return {url: u.origin + u.pathname + (u.hash.length > 1 ? u.hash : "#home"), inside: typeof s.inside === "string" ? s.inside.trim() : ""};
+  }catch(e){ return null }
+}
 function cleanTitle(t){
   const s = String(t == null ? "" : t).replace(/(?:\s+-\s*)?\s*להגיש כאן(?:\s*-\s*שב)?\s*$/u, "").replace(/\s+-שב\s*$/u, "").trim();
   const out = s.replace(/(:\s*(?:בוחן|מבחן|מטלה \d+))\s*:\s*/u, "$1 - ");
@@ -45,6 +54,7 @@ const DATA = JSON.parse(document.getElementById("data").textContent);
   DATA.source = safeUrl(DATA.source);
   for (const x of DATA.deadlines){
     if (x.link) x.link = safeUrl(x.link);
+    x.study = studyOf(x.study);
     x.label = cleanTitle(x.text);   // shown text; x.text stays the raw key for ticks, sync and the calendar id
   }
   for (const c of Object.values(DATA.courses)){ if (c.zoom) c.zoom = safeUrl(c.zoom) || null; if (c.lemida) c.lemida = safeUrl(c.lemida) || null }
@@ -590,7 +600,13 @@ function feedbackUrl(what, tab){
 const FB_IC=IC("chat-circle");
 function fbLink(what, tab, who){ const nm=who||what; return `<a class="fb fb-ic" href="${esc(feedbackUrl(what,tab))}" target="_blank" rel="noopener" aria-label="שלחו לאורי על טעות${nm?": "+esc(nm):""}" title="שלחו לאורי על טעות">${FB_IC}</a>` }
 const FB_LINE_TXT="משהו לא נכון כאן? שלחו לאורי בכפתור שבפינת הכרטיס.";
-function dlItem(x, fb, done){
+function studyHref(s){ return s.url + (VAULT_OK && validId(DRIVE_ID) ? "&d=" + DRIVE_ID : "") }
+function studyRow(x){
+  const s=x.study; if (!s) return "";
+  return `<div class="dl-study">${s.inside?`<p class="dl-in">${bidi(s.inside)}</p>`:""}`+
+    `<a class="btn ext" href="${esc(studyHref(s))}" target="_blank" rel="noopener" aria-label="לאתר הלימוד: ${esc(x.label)}">לאתר הלימוד</a></div>`;
+}
+function dlItem(x, fb, done, near){
   const left=(dueAt(x).getTime()-Date.now());
   const d=new Date(x.date+"T12:00:00Z");
   const k=dlKind(x), who=`${x.label}, ${DAYS[d.getUTCDay()]} ${dm(x.date)}`;
@@ -598,11 +614,11 @@ function dlItem(x, fb, done){
   const title = `<span class="dl-ic">${IC(DL_IC[k])}</span><span class="dl-tx">${bidi(x.label)}</span>`+(x.link ? `<a class="dl-open" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="פתיחה בלמדה: ${esc(x.label)}">בלמדה</a>` : "");
   const bB = x.bdate ? `<p class="dl-meta dl-b"><span>מועד ב': ${DAYS[wday(x.bdate)]} ${dateH(x.bdate)}${x.btime?` · ${timeH(x.btime)}`:x.bnote?` · ${esc(x.bnote)}`:""}</span></p>` : "";
   const when = `${kindOf(x)}${x.time?` · ${timeH(x.time)}`:""}<span class="sr">, ${DAYS[d.getUTCDay()]} ${dateH(x.date)}</span>`;
-  return `<li class="dl${hot?" hot":late?" late":""}${fb?" has-fb":""}"><div class="dl-date" aria-hidden="true"><b>${d.getUTCDate()}</b><small>${MON_SHORT[d.getUTCMonth()]}</small></div>`+
+  return `<li class="dl${hot?" hot":late?" late":""}${near?" near":""}${fb?" has-fb":""}"><div class="dl-date" aria-hidden="true"><b>${d.getUTCDate()}</b><small>${MON_SHORT[d.getUTCMonth()]}</small></div>`+
     `<div><p class="dl-title">${title}</p>`+
     `<p class="dl-meta dl-cd"><span>${when}</span>`+
-    (done?`<span class="dl-left dl-done">${k==="due"||k==="quiz"?"הוגשה":"בוצע"}</span>`:`${hot?'<span class="dl-urgent">דחוף</span>':""}<span class="dl-left" data-to="${dueAt(x).getTime()}" data-mode="dl" data-k="${k}">${countText("dl",left,k)}</span>`)+
-    `</p>${bB}${taskCard(x)}</div>${fb?`<div class="dl-fb">${fbLink(courseNameOf(x.course)||x.label,"דדליינים",who)}</div>`:""}</li>`;
+    (done?`<span class="dl-left dl-done">${k==="due"||k==="quiz"?"הוגשה":"בוצע"}</span>`:`${hot?'<span class="dl-urgent">דחוף</span>':""}${near?'<span class="dl-near">הקרוב ביותר</span>':""}<span class="dl-left" data-to="${dueAt(x).getTime()}" data-mode="dl" data-k="${k}">${countText("dl",left,k)}</span>`)+
+    `</p>${bB}${studyRow(x)}${taskCard(x)}</div>${fb?`<div class="dl-fb">${fbLink(courseNameOf(x.course)||x.label,"דדליינים",who)}</div>`:""}</li>`;
 }
 function alertHtml(x){
   const now=nowIL(), day = x.date===now.date?"היום":x.date===addDays(now.date,1)?"מחר":`${DAYS[wday(x.date)]} ${dm(x.date)}`;
@@ -718,13 +734,14 @@ function renderDl(now,dls){
   const due=dls.filter(x=>!isTest(x)), ex=dls.filter(isTest);
   const st=dlStats(dls), dueSt=dlStats(due), exNear=ex.filter(x=>!farTest(x)), exFar=ex.filter(farTest);
   const hotDue=due.filter(upcoming).length;
+  const nearest=ex.find(x=>dueAt(x).getTime()>Date.now());   // the list is in date order
   const dueLine=[openLine(dueSt.subs, dueSt.quizzes), dueSt.dates?nDates(dueSt.dates):"", dueSt.done?nDone(dueSt.done):"", hotDue?`${hotDue} ב-48 השעות הקרובות`:""].filter(Boolean).join(" · ");
   const sl=stampText((DATA.checked||{}).lemida,now);
   v.innerHTML=(dueLine?`<p class="sec-sub">${dueLine}</p>`:"")+
     (due.length?freshChip(sl?`עודכן ${sl}`:"לא ידוע מתי עודכן", `${sl?`ההגשות עודכנו ${sl}. `:""}סמנו בעיגול מה כבר הגשתם. מה שסומן נשאר ברשימה, באפור, וכתוב עליו הוגשה. חסר משהו? בדקו בלמדה. ${FB_LINE_TXT}`, false)+`<ul class="dls">${dlRows(due,true)}</ul>`:`<p class="clear">אין דדליינים פתוחים.</p>`)+
     `<section class="exams"><header class="sec-h"><h2>מבחנים ובחנים</h2><p>${st.tests?nTests(st.tests):""}</p></header>`+
-    (exNear.length?`<ul class="dls">${exNear.map(x=>dlItem(x,true)).join("")}</ul>`:ex.length?"":`<p class="clear">אין מבחנים או בחנים עם תאריך בקורסים שלכם.</p>`)+
-    (exFar.length?`<details class="exams-later" data-k="exams-later"><summary>מבחנים בהמשך (${exFar.length})${ICON.chev}</summary><ul class="dls">${exFar.map(x=>dlItem(x,true)).join("")}</ul></details>`:"")+`</section>`;
+    (exNear.length?`<ul class="dls">${exNear.map(x=>dlItem(x,true,false,x===nearest)).join("")}</ul>`:ex.length?"":`<p class="clear">אין מבחנים או בחנים עם תאריך בקורסים שלכם.</p>`)+
+    (exFar.length?`<details class="exams-later" data-k="exams-later"><summary>מבחנים בהמשך (${exFar.length})${ICON.chev}</summary><ul class="dls">${exFar.map(x=>dlItem(x,true,false,x===nearest)).join("")}</ul></details>`:"")+`</section>`;
 }
 
 const HWKEY="tzofen-home-v1-done";
@@ -1616,6 +1633,7 @@ function openIcs(){
 }
 
 const UPDATES=[
+  {id:"2026-12-04-a", date:"2026-12-04", tab:"דדליינים", text:"במבחנים ובבחנים, המבחן הקרוב ביותר מסומן. לבוחן האמצע בביטחון הלאומי יש כפתור לאתר הלימוד: מדריך לימוד, כרטיסים, שאלות תרגול, בוחן דמה ופרקי וידאו."},
   {id:"2026-11-06-f", date:"2026-11-06", tab:"קורסים", text:"בלשונית קורסים רואים לכל קורס את השיעור הבא, ההקלטות, המרצה והבוחן הבא. קורסים בלי נושא עדיין מקופלים לשורה אחת."},
   {id:"2026-11-06-e", date:"2026-11-06", tab:"היום", text:"שיעורים שכבר נגמרו מקופלים לשורה אחת, והשיעור הבא נשאר למעלה. אם שני שיעורים מתקיימים באותה שעה, אפשר לראות את שניהם."},
   {id:"2026-11-06-d", date:"2026-11-06", tab:"דדליינים", text:"בחנים בלמדה נספרים בנפרד מהגשות, ובכל כרטיס יש קישור קטן לפתיחה בלמדה."},

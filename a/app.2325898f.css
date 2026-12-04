@@ -1455,3 +1455,12 @@ html[data-tab=prac],#tab-prac{--ta:#15803D}
 .help-list li{display:grid;grid-template-columns:minmax(64px,max-content) minmax(0,1fr);gap:12px;color:var(--label-2);font-size:var(--fs-s);line-height:1.45}
 .help-list b{color:var(--label);font-weight:600}
 
+
+.dls>li.dl.near{background:var(--tint-soft)}
+.dls>li.dl.near.hot{background:var(--warn-soft)}
+.dl-near{display:inline-flex;align-items:center;padding:0 8px;border:1.5px solid currentColor;border-radius:var(--r-chip);color:var(--tint);font-weight:700;font-size:var(--fs-f);line-height:1.5;white-space:nowrap}
+.dl-study{display:grid;justify-items:start;gap:8px;margin-top:12px}
+.dl-in{margin:0;color:var(--label-2);font-size:var(--fs-s);line-height:1.45;overflow-wrap:anywhere}
+.dl-study a.btn.ext{background:var(--tint-fill);color:var(--on-tint-fill);font-weight:700}
+@media (forced-colors:active){.dl-near{border-color:Highlight;forced-color-adjust:none;color:CanvasText}}
+
