@@ -3806,6 +3806,28 @@ TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:dl-20261228-ai-54@tzofen-home
+DTSTAMP:20261209T000000Z
+DTSTART;TZID=Asia/Jerusalem:20261228T235900
+DTEND;TZID=Asia/Jerusalem:20261228T235900
+SUMMARY:הגשה: בינה מלאכותית ואוריינות אקדמית
+ : מטלה מס׳ 6 - להגיש כאן
+DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33394
+ 61
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה מחר: בינה מלאכותית ואוריינות 
+ אקדמית: מטלה מס׳ 6 - להגיש כאן
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה בעוד שעתיים: בינה מלאכותית וא
+ וריינות אקדמית: מטלה מס׳ 6 - להגיש כאן
+TRIGGER:-PT2H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:dl-20270117-nego-32@tzofen-home
 DTSTAMP:20261209T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270117T180000
