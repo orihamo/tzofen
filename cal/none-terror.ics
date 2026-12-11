@@ -3424,24 +3424,25 @@ TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:dl-20261125-ai-54@tzofen-home
+UID:dl-20261125-ai-68@tzofen-home
 DTSTAMP:20261211T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261125T235900
 DTEND;TZID=Asia/Jerusalem:20261125T235900
-SUMMARY:הגשה: בינה מלאכותית ואוריינות אקדמית
- : מטלה 3 - להגיש כאן -שב
+SUMMARY:הגשה: להעלות ללמדה את מטלה 3 בבינה מלא
+ כותית (עבודה עם מקורות) — הוגש 22.11
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33069
  39
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: בינה מלאכותית ואוריינות 
- אקדמית: מטלה 3 - להגיש כאן -שב
+DESCRIPTION:הגשה מחר: להעלות ללמדה את מטלה 3 בבי
+ נה מלאכותית (עבודה עם מקורות) — הוגש 22.11
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: בינה מלאכותית וא
- וריינות אקדמית: מטלה 3 - להגיש כאן -שב
+DESCRIPTION:הגשה בעוד שעתיים: להעלות ללמדה את מ
+ טלה 3 בבינה מלאכותית (עבודה עם מקורות) — ה
+ וגש 22.11
 TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
