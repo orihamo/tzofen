@@ -3783,6 +3783,28 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:dl-20261215-x-42@tzofen-home
+DTSTAMP:20261213T000000Z
+DTSTART;TZID=Asia/Jerusalem:20261215T212500
+DTEND;TZID=Asia/Jerusalem:20261215T212500
+SUMMARY:הגשה: : 🎓 ביטחון לאומי - בוחן (סבב לפי 
+ שם משפחה)
+DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/forum/discuss.php?d=1166
+ 499
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה מחר: : 🎓 ביטחון לאומי - בוחן (ס
+ בב לפי שם משפחה)
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה בעוד שעתיים: : 🎓 ביטחון לאומי 
+ - בוחן (סבב לפי שם משפחה)
+TRIGGER:-PT2H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:dl-20261222-cyber-42@tzofen-home
 DTSTAMP:20261213T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261222T180000
