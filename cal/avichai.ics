@@ -3651,24 +3651,27 @@ TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:dl-20261228-ai-54@tzofen-home
+UID:dl-20261228-ai-93@tzofen-home
 DTSTAMP:20261218T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261228T235900
 DTEND;TZID=Asia/Jerusalem:20261228T235900
-SUMMARY:הגשה: בינה מלאכותית ואוריינות אקדמית
- : מטלה מס׳ 6 - להגיש כאן
+SUMMARY:הגשה: להעלות ללמדה את מטלה 6 בבינה מלא
+ כותית (המסלול של נעה): עונים באתר המטלה ומ
+ עלים את הקובץ שיורד
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33394
  61
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: בינה מלאכותית ואוריינות 
- אקדמית: מטלה מס׳ 6 - להגיש כאן
+DESCRIPTION:הגשה מחר: להעלות ללמדה את מטלה 6 בבי
+ נה מלאכותית (המסלול של נעה): עונים באתר המ
+ טלה ומעלים את הקובץ שיורד
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: בינה מלאכותית וא
- וריינות אקדמית: מטלה מס׳ 6 - להגיש כאן
+DESCRIPTION:הגשה בעוד שעתיים: להעלות ללמדה את מ
+ טלה 6 בבינה מלאכותית (המסלול של נעה): עוני
+ ם באתר המטלה ומעלים את הקובץ שיורד
 TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
