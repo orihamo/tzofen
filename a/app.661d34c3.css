@@ -1364,6 +1364,29 @@ html[data-tab=prac],#tab-prac{--ta:#15803D}
 @media (prefers-reduced-motion:reduce){.tab .ic svg,.tabbar .pill{transition:none}}
 
 
+.tzl-card{margin:0 0 16px}
+.tzl-offer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 16px;background:var(--surface);border-radius:var(--r-card)}
+.tzl-offer p{flex:1 1 14rem;margin:0;color:var(--label-2);font-size:var(--fs-s);line-height:1.45}
+.tzl-fresh{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+.tzl-fresh .btn{min-height:var(--hit);padding:0 14px}
+.tzl-fresh .btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.tzl-busy,.tzl-sub{margin:0 4px 12px;color:var(--label-2);font-size:var(--fs-s);line-height:1.45}
+.tzl-sub{margin-top:12px}
+.tzl-sub a{color:var(--tint);text-decoration:underline;text-underline-offset:3px}
+.tzl-card .hw{padding-inline-end:16px}
+.tzl-card details.tzl-fold{margin:0 0 12px;padding:0;background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.tzl-card details.tzl-fold>summary{min-height:var(--hit);padding:0 16px;font-size:var(--fs-s)}
+.tzl-card details.tzl-fold ul{list-style:none;margin:0;padding:0 16px 8px}
+.tzl-card details.tzl-fold li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--hit);font-size:var(--fs-s)}
+.tzl-card details.tzl-fold li a{color:var(--tint);text-decoration:none}
+.tzl-card details.tzl-fold small{color:var(--label-2)}
+.set textarea#lemida-in{flex:1;min-width:0;width:100%;min-height:56px;padding:15px 16px;border:0;border-radius:var(--r-card);background:var(--surface);color:var(--label);font:inherit;font-size:var(--fs-b);line-height:1.5;resize:none;box-shadow:none}
+.set textarea#lemida-in:focus-visible{outline:var(--ring);outline-offset:var(--ring-o)}
+.tzl-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tzl-row:empty{display:none}
+.tzl-card .tzl-end{margin-top:20px;padding-top:16px;border-top:1px solid var(--sep)}
+
+
 :root{--hero:#0B53C4;--on-hero:#FFFFFF;--on-hero-2:rgba(255,255,255,.88);--hero-track:rgba(255,255,255,.28);--hero-btn-text:#0A4FB3;--r-tile:24px;--r-hero:32px}
 
 

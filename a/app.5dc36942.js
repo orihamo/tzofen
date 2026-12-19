@@ -554,9 +554,9 @@ function dlStats(dls){
   for (const x of dls){
     const left=dueAt(x).getTime()-t; if (left<=0) continue;
     if (isTest(x)) s.tests++;
-    else if (x.kind==="due"){ if (dn.has(hwId(x))) s.done++; else if (isQuiz(x)) s.quizzes++; else s.subs++ }
+    else if (x.kind==="due"){ if ((dn.has(hwId(x))||tzDone(x))) s.done++; else if (isQuiz(x)) s.quizzes++; else s.subs++ }
     else s.dates++;
-    if (left<=48*3600e3 && !(x.kind==="due" && dn.has(hwId(x)))) s.hot++;
+    if (left<=48*3600e3 && !(x.kind==="due" && (dn.has(hwId(x))||tzDone(x)))) s.hot++;
   }
   return s;
 }
@@ -579,7 +579,7 @@ function countLine(s){
   if (s.done) p.push(nDone(s.done));
   return p.join(" · ");
 }
-function upcoming(x){ const l=dueAt(x).getTime()-Date.now(); return l>0 && l<=48*3600e3 && !(x.kind==="due" && hwDone().has(hwId(x))) }
+function upcoming(x){ const l=dueAt(x).getTime()-Date.now(); return l>0 && l<=48*3600e3 && !(x.kind==="due" && (hwDone().has(hwId(x))||tzDone(x))) }
 function dlRows(xs, fb){ const d=hwDone(); return xs.map(x=>x.kind==="due"?hwItem(x,d,fb):dlItem(x,fb)).join("") }
 function taskCard(x){
   const c=((DATA.taskhelp||{}).cards||{})[x.course+"|"+x.date]; if (!c) return "";
@@ -756,8 +756,9 @@ function hwSave(d){
   catch(e){ HW_MEM=new Set(JSON.parse(arr)); return false }
 }
 function hwId(x){ return x.hid || x.date+"|"+x.text }
+function tzDone(x){ return !!(window.TZLUI && window.TZL && TZLUI.isSubmitted(TZL.cmidOf(x.link))) }
 function hwItem(x,done,fb){
-  const on=done.has(hwId(x));
+  const on=done.has(hwId(x))||tzDone(x);
   return dlItem(x,fb,on).replace('<li class="dl','<li class="hw'+(on?' done':'')+' dl')
     .replace(/<\/li>$/,`<button type="button" class="hw-check" role="checkbox" aria-checked="${on}" aria-label="${on?"בוצע":"סימון כבוצע"}: ${esc(x.label)}, ${DAYS[wday(x.date)]} ${dm(x.date)}" data-hw="${esc(hwId(x))}"><i>${IC("check")}</i></button></li>`);
 }
@@ -2596,4 +2597,420 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
       if (had) roll(c);
     });
   }).observe(document.body, {childList: true, characterData: true, subtree: true});
+})();
+;
+"use strict";
+(function(){
+var SITE = "https://lemida.biu.ac.il";
+var STORE = "tzofen-lemida-v1";
+var WS = SITE + "/webservice/rest/server.php";
+var GAP = 1200;
+var ALLOW = ["core_webservice_get_site_info", "core_course_get_enrolled_courses_by_timeline_classification",
+  "mod_assign_get_assignments", "mod_assign_get_submission_status", "mod_quiz_get_quizzes_by_courses",
+  "core_calendar_get_action_events_by_timesort", "message_popup_get_popup_notifications",
+  "gradereport_overview_get_course_grades", "core_calendar_get_calendar_export_token"];
+var RESERVED = ["wstoken", "wsfunction", "moodlewsrestformat", "token"];
+
+function md5(str){
+  var s = unescape(encodeURIComponent(str)), n = s.length, i, j, w = [], K = [];
+  var R = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  for (i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296);
+  for (i = 0; i < n; i++) w[i >> 2] |= s.charCodeAt(i) << ((i % 4) * 8);
+  w[n >> 2] |= 0x80 << ((n % 4) * 8);
+  w[(((n + 8) >> 6) << 4) + 14] = n * 8;
+  var a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
+  for (i = 0; i < w.length; i += 16) {
+    var A = a, B = b, C = c, Dd = d;
+    for (j = 0; j < 64; j++) {
+      var f, g, r = j >> 4;
+      if (r === 0) { f = (B & C) | (~B & Dd); g = j; }
+      else if (r === 1) { f = (Dd & B) | (~Dd & C); g = (5 * j + 1) % 16; }
+      else if (r === 2) { f = B ^ C ^ Dd; g = (3 * j + 5) % 16; }
+      else { f = C ^ (B | ~Dd); g = (7 * j) % 16; }
+      var x = (A + f + K[j] + (w[i + g] | 0)) | 0, k = R[r * 4 + (j % 4)];
+      A = Dd; Dd = C; C = B; B = (B + ((x << k) | (x >>> (32 - k)))) | 0;
+    }
+    a = (a + A) | 0; b = (b + B) | 0; c = (c + C) | 0; d = (d + Dd) | 0;
+  }
+  var h = "";
+  [a, b, c, d].forEach((v) => { for (var q = 0; q < 4; q++) h += ("0" + ((v >>> (q * 8)) & 255).toString(16)).slice(-2); });
+  return h;
+}
+
+var S = load(), subs = [];
+function load(){ try { var v = localStorage.getItem(STORE); return v ? JSON.parse(v) : {}; } catch (e) { return {}; } }
+function save(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+function state(){ return { connected: !!S.key, expired: !!S.expired, blocked: !!S.blocked, at: S.at || null, me: S.me || null }; }
+function fire(){ var st = state(); subs.slice().forEach((cb) => { try { cb(st); } catch (e) {} }); }
+function onChange(cb){ subs.push(cb); return () => { var i = subs.indexOf(cb); if (i >= 0) subs.splice(i, 1); }; }
+
+var meOf = (i) => ({ userid: i.userid, fullname: i.fullname });
+function passport(){ var a = new Uint32Array(2); crypto.getRandomValues(a); return String(a[0]) + String(a[1]); }
+function launchUrl(p){ return SITE + "/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=" + encodeURIComponent(p) + "&urlscheme=tzofen&confirmed=1"; }
+function idOf(url, re){ var m = typeof url === "string" && url.match(re); return m ? Number(m[1]) : null; }
+function cmidOf(link){ return idOf(link, /\/mod\/(?:assign|quiz)\/view\.php\?(?:[^#]*&)?id=(\d+)/); }
+function splitName(display, code){
+  var rest = String(display || "").trim();
+  if (code && rest.indexOf(code) === 0) rest = rest.slice(code.length).trim();
+  var m = rest.match(/[\u0590-\u05ff\)\]"'\u05f4][A-Za-z]/);
+  if (m) return { he: rest.slice(0, m.index + 1).trim(), en: rest.slice(m.index + 1).trim() };
+  return /[\u0590-\u05ff]/.test(rest) ? { he: rest, en: "" } : { he: "", en: rest };
+}
+function text(html){ return String(html || "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); }
+
+function err(code, msg){ var e = new Error(msg || code); e.code = code; return e; }
+var last = 0, queue = Promise.resolve();
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function enqueue(job){
+  var run = queue.then(async () => {
+    var wait = GAP - (Date.now() - last);
+    if (wait > 0) await sleep(wait);
+    last = Date.now();
+    return job();
+  });
+  queue = run.catch(() => {});
+  return run;
+}
+function flatten(params, prefix, out){
+  Object.keys(params).forEach((k) => {
+    var v = params[k], name = prefix ? prefix + "[" + k + "]" : k;
+    if (v === undefined || v === null) return;
+    if (typeof v === "object") flatten(v, name, out);
+    else out.push(name + "=" + encodeURIComponent(typeof v === "boolean" ? (v ? "1" : "0") : String(v)));
+  });
+  return out;
+}
+function block(own){ if (own) { S.blocked = true; save(); fire(); } return err("captcha"); }
+function ws(fn, params, key){
+  var own = !key;
+  key = key || S.key;
+  if (!key) return Promise.reject(err("nokey"));
+  if (ALLOW.indexOf(fn) < 0) return Promise.reject(err("refused", fn));
+  if (Object.keys(params || {}).some((k) => RESERVED.indexOf(k.toLowerCase().replace(/\[.*$/, "")) >= 0)) return Promise.reject(err("refused", "reserved"));
+  var body = flatten(params || {}, "", []).concat(["wstoken=" + encodeURIComponent(key), "wsfunction=" + fn, "moodlewsrestformat=json"]).join("&");
+  return enqueue(async () => {
+    if (own && S.blocked) throw err("captcha");
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var res;
+      try {
+        res = await fetch(WS, { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+      } catch (e) {
+        if (attempt === 2) throw err("network");
+        await sleep(2000 * 2 ** attempt);
+        continue;
+      }
+      if (/perfdrive|validate\./.test(res.url || "")) throw block(own);
+      if (/^(429|50[234])$/.test(res.status)) { await sleep(3000 * 2 ** attempt); continue; }
+      if (!res.ok) throw err("http", String(res.status));
+      var data; try { data = JSON.parse(await res.text()); } catch (e) { throw block(own); }
+      if (data && typeof data === "object" && !Array.isArray(data) && data.exception) {
+        if (data.errorcode === "invalidtoken" || data.errorcode === "accessexception") {
+          if (own) { S.expired = true; save(); fire(); }
+          throw err("invalidtoken");
+        }
+        throw err("moodle", data.errorcode);
+      }
+      return data;
+    }
+    throw err("network", "busy");
+  });
+}
+
+function parseLink(txt, pp){
+  var m = String(txt || "").match(/token=([A-Za-z0-9+\/=_-]+)/), parts;
+  if (!m) return { ok: false, reason: "badlink" };
+  var b = m[1].replace(/-/g, "+").replace(/_/g, "/");
+  try { parts = atob(b).split(":::"); } catch (e) { return { ok: false, reason: "badlink" }; }
+  if (parts.length < 2 || !parts[1]) return { ok: false, reason: "badlink" };
+  if (md5(SITE + pp) !== parts[0] && md5(SITE + "/" + pp) !== parts[0]) return { ok: false, reason: "badsig" };
+  return { ok: true, key: parts[1] };
+}
+function setKey(key, me){
+  S = { key, me, cache: { siteinfo: { t: Date.now(), v: me } }, plate: null, at: null, expired: false, blocked: false };
+  save(); fire();
+}
+async function accept(txt, pp){
+  var p = parseLink(txt, pp);
+  if (!p.ok) return p;
+  try {
+    var me = meOf(await ws("core_webservice_get_site_info", {}, p.key));
+    setKey(p.key, me); return { ok: true, me };
+  } catch (e) {
+    return { ok: false, reason: e.code === "invalidtoken" || e.code === "captcha" ? e.code : "network" };
+  }
+}
+function disconnect(){ S = {}; try { localStorage.removeItem(STORE); } catch (e) {} fire(); }
+
+async function cached(name, ttl, force, load){
+  var c = S.cache || (S.cache = {}), e = c[name];
+  if (!force && e && Date.now() - e.t < ttl * 1000) return e.v;
+  var v = await load();
+  c[name] = { t: Date.now(), v };
+  save();
+  return v;
+}
+
+async function refresh(opts){
+  var force = !!(opts && opts.force);
+  if (!S.key) throw err("nokey");
+  if (S.expired) throw err("invalidtoken");
+  S.blocked = false;
+  var now = Math.floor(Date.now() / 1000), until = now + 14 * 86400, W = [];
+  var me = await cached("siteinfo", 86400, force, async () => meOf(await ws("core_webservice_get_site_info")));
+  S.me = me;
+  var courses = await cached("courses", 21600, force, async () => {
+    var seen = {}, list = [];
+    for (var k = 0; k < 2; k++) {
+      var r = await ws("core_course_get_enrolled_courses_by_timeline_classification", { classification: k ? "future" : "inprogress", limit: 0 });
+      (r.courses || []).forEach((c) => {
+        if (seen[c.id]) return;
+        seen[c.id] = 1;
+        var n = splitName(c.fullnamedisplay || c.fullname, c.shortname);
+        list.push({ id: c.id, code: c.shortname, he: n.he, en: n.en, link: c.viewurl });
+      });
+    }
+    return list;
+  });
+  var ids = courses.map((c) => c.id), byId = {};
+  courses.forEach((c) => { byId[c.id] = c; });
+  var courseOf = (id) => { var c = byId[id]; return c ? { code: c.code, he: c.he, en: c.en } : { code: "" + (id || ""), he: "", en: "" }; };
+  var assigns = await cached("assignments", 1800, force, async () => {
+    var r = await ws("mod_assign_get_assignments", { courseids: ids }), out = [];
+    (r.courses || []).forEach((c) => { out = out.concat(c.assignments || []); });
+    return out;
+  });
+  var quizzes = await cached("quizzes", 1800, force, async () =>
+    (await ws("mod_quiz_get_quizzes_by_courses", { courseids: ids })).quizzes || []);
+  var events = await cached("events", 600, force, async () =>
+    (await ws("core_calendar_get_action_events_by_timesort", { timesortfrom: now - 3600, timesortto: until, limitnum: 50 })).events || []);
+  var notes = await cached("notifications", 300, force, async () =>
+    (await ws("message_popup_get_popup_notifications", { useridto: me.userid, newestfirst: 1, limit: 40, offset: 0 })).notifications || []);
+  var grades = await cached("grades", 1800, force, async () =>
+    (await ws("gradereport_overview_get_course_grades", { userid: me.userid })).grades || []);
+
+  var items = [];
+  var item = (kind, o) => ({ kind, id: 0, cmid: null, courseId: null, course: null, title: "", due: null, opens: null, cutoff: null, extension: null,
+    effective: 0, status: null, submittedAt: null, graded: false, grade: null, link: "", overdue: false, late: false, ...o });
+  for (var i = 0; i < assigns.length; i++) {
+    var a = assigns[i], due = a.duedate || 0, cutoff = a.cutoffdate || 0, s;
+    if (!((due >= now && due <= until) || (due && due < now && due > now - 60 * 86400) || cutoff > now)) continue;
+    try {
+      s = await cached("sub:" + a.id, 600, force, async () => {
+        var r = await ws("mod_assign_get_submission_status", { assignid: a.id }), la = r.lastattempt || {}, sub = la.submission || la.teamsubmission || {};
+        return { status: sub.status || "new", at: sub.status === "submitted" ? sub.timemodified || null : null, graded: !!la.graded,
+          ext: la.extensionduedate || 0, grade: r.feedback && r.feedback.gradefordisplay ? text(r.feedback.gradefordisplay) : null };
+      });
+    } catch (e) {
+      if (e.code !== "moodle" && e.code !== "http") throw e;
+      W.push(a.name + ": " + e.message);
+      continue;
+    }
+    var eff = Math.max(due, s.ext), open = cutoff > now || s.ext > now;
+    var upcoming = eff >= now && eff <= until, late = !!eff && eff < now && open && s.status !== "submitted";
+    if (!upcoming && !late) continue;
+    items.push(item("assign", { id: a.id, cmid: a.cmid, courseId: a.course, course: courseOf(a.course), title: a.name, due: due || null,
+      cutoff: cutoff || null, extension: s.ext || null, effective: eff, status: s.status, submittedAt: s.at, graded: s.graded, grade: s.grade,
+      link: SITE + "/mod/assign/view.php?id=" + a.cmid, overdue: eff < now, late }));
+  }
+  quizzes.forEach((q) => {
+    if (!(q.timeclose >= now && q.timeclose <= until)) return;
+    items.push(item("quiz", { id: q.id, cmid: q.coursemodule, courseId: q.course, course: courseOf(q.course), title: q.name, due: q.timeclose,
+      opens: q.timeopen || null, effective: q.timeclose, link: SITE + "/mod/quiz/view.php?id=" + q.coursemodule }));
+  });
+  events.forEach((e) => {
+    if (e.modulename === "assign" || e.modulename === "quiz") return;
+    var cid = e.course ? e.course.id : null;
+    items.push(item("session", { id: e.id, cmid: idOf(e.url, /[?&]id=(\d+)/), courseId: cid, course: courseOf(cid), title: e.activityname || e.name,
+      due: e.timestart, opens: e.timestart, effective: e.timestart, link: e.url || "" }));
+  });
+  items.sort((x, y) => x.effective - y.effective);
+
+  var since = S.at ? Math.floor(S.at / 1000) : now - 7 * 86400;
+  var news = notes.filter((n) => n.timecreated > since).sort((x, y) => y.timecreated - x.timecreated).slice(0, 20)
+    .map((n) => ({ kind: n.component + "/" + n.eventtype, subject: n.subject, time: n.timecreated, link: n.contexturl || null }));
+  var plate = {
+    at: Date.now(), me, courses, items,
+    grades: grades.flatMap((g) => { var c = byId[g.courseid]; return c ? [{ courseId: c.id, code: c.code, he: c.he, en: c.en, total: g.grade == null ? null : "" + g.grade }] : []; }),
+    news, warnings: W
+  };
+  S.plate = plate; S.at = plate.at;
+  save(); fire();
+  return plate;
+}
+
+async function calUrl(){
+  if (!S.key || !S.me) return null;
+  try {
+    var t = (await ws("core_calendar_get_calendar_export_token")).token;
+    return t ? SITE + "/calendar/export_execute.php?userid=" + S.me.userid + "&authtoken=" + encodeURIComponent(t) + "&preset_what=all&preset_time=recentupcoming" : null;
+  } catch (e) { return null; }
+}
+
+window.TZL = {
+  SITE, STORE, state, onChange, newPassport: passport, launchUrl,
+  acceptLaunchLink: accept, disconnect, refresh, calendarUrl: calUrl,
+  plate: () => S.plate || null, cmidOf, splitCourseName: splitName,
+  _test: { ws, md5, parseLaunchLink: parseLink, setKeyForTest: setKey, setGap: (ms) => { GAP = ms; } }
+};
+})();
+;
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const T = {
+  row: "הלמדה שלי", rowOff: "ההגשות, הבחנים והציונים שלכם, רק במכשיר הזה", rowOn: "מחובר: ", rowExp: "החיבור פג, צריך לחבר שוב", rowBlk: "למדה ביקשה בדיקה, הקריאה נעצרה",
+  offer: "ההגשות שכבר הגשתם, הארכות, בחנים וציונים מהלמדה שלכם. נשמר רק במכשיר הזה.", connect: "חיבור הלמדה", again: "חיבור מחדש", retry: "ניסיון נוסף", refresh: "רענון",
+  expired: "החיבור ללמדה פג. כדי להמשיך לראות את ההגשות שלכם מחברים שוב.",
+  blocked: "למדה ביקשה בדיקה שהדף לא יכול לעבור, והקריאה נעצרה. אפשר לנסות שוב בעוד כמה דקות.",
+  busy: "מתעדכן מלמדה...", net: "אין חיבור כרגע. מוצג מה שנשמר בפעם הקודמת.", err: "למדה לא ענתה כמו שצריך. מוצג מה שנשמר בפעם הקודמת.",
+  justNow: "עודכן עכשיו", minAgo: "עודכן לפני דקה", minsAgo: "עודכן לפני {n} דקות", hrsAgo: "עודכן לפני {n} שעות", daysAgo: "עודכן לפני {n} ימים",
+  freshDetail: "הרשימה נקראת מהלמדה שלכם ונשמרת רק במכשיר הזה. רענון קורא שוב.",
+  none: "אין מטלות, בחנים או מפגשים פתוחים בלמדה.", openIn: "בלמדה", submitted: "הוגשה", draft: "טיוטה, לא הוגשה", late: "פתוח להגשה מאוחרת", missed: "לא הוגשה", ext: "הארכה עד", gradeW: "ציון",
+  assign: "מטלה", quiz: "בוחן", session: "מפגש", closes: "נסגר", today: "היום", tomorrow: "מחר", inDays: "עוד {n} ימים", passed: "עבר", urgent: "דחוף",
+  grades: "ציונים", gradesN: "{n} קורסים עם ציון עד עכשיו", gradesNone: "עדיין אין ציונים", gradesShow: "הצגת הציונים", gradesAll: "לדוח הציונים בלמדה", classHead: "של כל המחזור",
+  news: "חדש מאז הפעם הקודמת", newsNone: "אין חדש מאז הפעם הקודמת",
+  who: "מחובר: ", off: "ניתוק", offYes: "כן, לנתק", cancel: "ביטול", offDone: "הלמדה נותקה",
+  joining: "בודק את הקישור...", ok: "הלמדה מחוברת", badlink: "זה לא קישור של למדה. מעתיקים את הקישור שמופיע אחרי הכניסה ומדביקים אותו שלם.",
+  badsig: "הקישור שייך לפתיחה אחרת של למדה. לוחצים שוב על פתיחת למדה ומעתיקים את הקישור החדש.", invalidtoken: "למדה לא קיבלה את המפתח. מנסים שוב מההתחלה.",
+  network: "אין חיבור ללמדה כרגע. מנסים שוב בעוד רגע.", captcha: "למדה ביקשה בדיקה בדפדפן. פותחים את למדה, עוברים אותה ומנסים שוב.", empty: "מדביקים קודם את הקישור.",
+  pasteFail: "אי אפשר לקרוא מהלוח כאן. מדביקים בתיבה.", calGet: "קבלת קישור ליומן", calFail: "לא הצלחנו לקבל את הקישור ליומן כרגע.", calIos: "הוספה ליומן באייפון", copy: "העתקה", copied: "הועתק", copyFail: "סמנו והעתיקו"
+};
+const MON = ["ינו'", "פבר'", "מרץ", "אפר'", "מאי", "יוני", "יולי", "אוג'", "ספט'", "אוק'", "נוב'", "דצמ'"], WD = {Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6};
+const fmt = new Intl.DateTimeFormat("en-US", {timeZone: "Asia/Jerusalem", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23"});
+function parts(unix){ const o = {}; for (const p of fmt.formatToParts(new Date(unix * 1000))) o[p.type] = p.value; return {y: +o.year, m: +o.month, d: +o.day, hm: o.hour + ":" + o.minute, wd: WD[o.weekday] || 0, key: o.year + "-" + o.month + "-" + o.day} }
+function dmS(unix){ const p = parts(unix); return String(p.d).padStart(2, "0") + "." + String(p.m).padStart(2, "0") }
+function dayDiff(unix){ const a = parts(unix), b = parts(Date.now() / 1000); return Math.round((Date.UTC(a.y, a.m - 1, a.d) - Date.UTC(b.y, b.m - 1, b.d)) / 864e5) }
+function leftText(unix){ const n = dayDiff(unix); return n < 0 ? T.passed : n === 0 ? T.today : n === 1 ? T.tomorrow : T.inDays.replace("{n}", n) }
+function say(k){ const el = $("live"); if (el) el.textContent = k }
+function note(m){ typeof toast === "function" ? toast(m) : say(m) }
+let busy = false, lastErr = "", passport = "", lastState = null;
+
+function ageText(at){
+  const m = Math.floor((Date.now() - at) / 60000);
+  if (m < 1) return T.justNow; if (m === 1) return T.minAgo; if (m < 60) return T.minsAgo.replace("{n}", m);
+  const h = Math.floor(m / 60); if (h < 24) return T.hrsAgo.replace("{n}", h); return T.daysAgo.replace("{n}", Math.floor(h / 24));
+}
+function item(x){
+  const t = x.kind === "session" ? (x.due || x.effective) : x.effective, p = parts(t), left = t * 1000 - Date.now(), now = Date.now() / 1000;
+  const sub = x.status === "submitted", hot = !sub && left > 0 && left <= 48 * 3600e3, lateOpen = !sub && x.overdue && (x.late || (x.cutoff && x.cutoff > now) || (x.extension && x.extension > now));
+  const kind = T[x.kind] || T.assign, who = (x.course && (x.course.he || x.course.en || x.course.code)) || "";
+  const when = `${kind}${who ? " · " + esc(who) : ""} · ${x.kind === "quiz" ? T.closes + " " : ""}${p.hm}<span class="sr">, ${DAYS[p.wd]} ${dmS(t)}</span>`;
+  let st;
+  if (sub) st = `<span class="dl-left dl-done">${T.submitted}${x.graded && x.grade ? ` · ${T.gradeW} <span class="num">${esc(x.grade)}</span>` : ""}</span>`;
+  else if (lateOpen) st = `<span class="dl-urgent">${T.late}</span><span class="dl-left">${x.cutoff ? dmS(x.cutoff) : ""}</span>`;
+  else if (x.overdue && x.kind === "assign") st = `<span class="dl-left">${T.missed}</span>`;
+  else st = `${hot ? `<span class="dl-urgent">${T.urgent}</span>` : ""}<span class="dl-left">${leftText(t)}</span>`;
+  const extra = [x.extension ? `<span>${T.ext} <span class="num">${dmS(x.extension)}</span></span>` : "", x.status === "draft" ? `<span>${T.draft}</span>` : ""].filter(Boolean).join("");
+  const ic = x.kind === "quiz" ? "hourglass" : x.kind === "session" ? "video-camera" : "book-open";
+  return `<li class="dl${sub ? " hw done" : lateOpen ? " hot" : x.overdue && !sub && x.kind === "assign" ? " late" : hot ? " hot" : ""}">` +
+    `<div class="dl-date" aria-hidden="true"><b>${p.d}</b><small>${MON[p.m - 1]}</small></div><div>` +
+    `<p class="dl-title"><span class="dl-ic">${IC(ic)}</span><span class="dl-tx">${esc(x.title)}</span>${x.link ? `<a class="dl-open" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="${T.openIn}: ${esc(x.title)}">${T.openIn}</a>` : ""}</p>` +
+    `<p class="dl-meta dl-cd"><span>${when}</span>${st}</p>${extra ? `<p class="dl-meta">${extra}</p>` : ""}</div></li>`;
+}
+function fold(key, label, body){ return `<details class="tzl-fold" data-k="${key}"><summary>${label}${IC("caret-down", "chev")}</summary>${body}</details>` }
+function cardHtml(){
+  const s = TZL.state(), p = TZL.plate();
+  const btn = (act, label, primary) => `<button type="button" class="btn${primary ? " primary" : ""}" data-tzl="${act}">${label}</button>`;
+  if (s.blocked) return `<div class="tzl-offer"><p>${T.blocked}</p>${btn("refresh", T.retry)}</div>`;
+  if (s.expired) return `<div class="tzl-offer"><p>${T.expired}</p>${btn("open", T.again, true)}</div>`;
+  if (!s.connected) return `<div class="tzl-offer"><p>${T.offer}</p>${btn("open", T.connect)}</div>`;
+  if (!p) return `<p class="tzl-busy" role="status">${T.busy}</p>`;
+  const items = p.items || [], gr = (p.grades || []).filter(g => g.total), news = p.news || [];
+  const fresh = typeof freshChip === "function" ? freshChip(ageText(p.at), T.freshDetail, Date.now() - p.at > 864e5) : `<p class="tzl-sub">${ageText(p.at)}</p>`;
+  return `<header class="sec-h"><h2>${T.row}</h2><p>${esc((p.me && p.me.fullname) || "")}</p></header>` +
+    `<div class="tzl-fresh">${fresh}<button type="button" class="btn" data-tzl="refresh"${busy ? " aria-disabled=\"true\"" : ""}>${IC("arrows-clockwise")}${T.refresh}</button></div>` +
+    (busy ? `<p class="tzl-busy" role="status">${T.busy}</p>` : lastErr ? `<p class="tzl-busy" role="status">${lastErr}</p>` : "") +
+    (items.length ? `<ul class="dls">${items.map(item).join("")}</ul>` : `<p class="clear">${T.none}</p>`) +
+    `<p class="tzl-sub">${T.grades}: ${gr.length ? T.gradesN.replace("{n}", gr.length) : T.gradesNone}. <a href="${TZL.SITE}/grade/report/overview/index.php" target="_blank" rel="noopener">${T.gradesAll}</a></p>` +
+    (gr.length ? fold("tzl-grades", T.gradesShow, `<ul>${gr.map(g => `<li><span>${esc(g.he || g.en || g.code)}</span><b class="num">${esc(g.total)}</b></li>`).join("")}</ul>`) : "") +
+    ((news.length ? fold("tzl-news", `${T.news} (${news.length})`, `<ul>${news.map(n => `<li><a href="${esc(n.link || TZL.SITE)}" target="_blank" rel="noopener">${esc(n.subject)}</a><small class="num">${dmS(n.time)}</small></li>`).join("")}</ul>`) : `<p class="tzl-sub">${T.newsNone}</p>`)) +
+    `<header class="sec-h tzl-end"><h2>${T.classHead}</h2></header>`;
+}
+function renderCard(){
+  const v = $("v-dl"); if (!v || v.hidden) return;
+  let c = $("tzl-card");
+  if (!c){ c = document.createElement("section"); c.id = "tzl-card"; c.className = "tzl-card"; c.setAttribute("aria-label", T.row); v.prepend(c) }
+  else if (c !== v.firstElementChild) v.prepend(c);
+  c.innerHTML = cardHtml();
+}
+function errText(e){ const k = e && e.code; return k === "network" ? T.net : k === "nokey" || k === "invalidtoken" || k === "captcha" || k === "refused" ? "" : T.err }
+function refresh(force){
+  const s = TZL.state(); if (busy || !s.connected || s.blocked || s.expired) return;
+  busy = true; lastErr = ""; renderCard(); say(T.busy);
+  TZL.refresh({force: !!force}).then(() => { lastErr = "" }, e => { lastErr = errText(e) }).then(() => { busy = false; renderCard() });
+}
+function maybeRefresh(){ const s = TZL.state(), p = TZL.plate(); if (s.connected && !s.blocked && !s.expired && (!p || Date.now() - p.at > 600e3)) refresh(false) }
+if (typeof renderDl === "function"){
+  const orig = renderDl;
+  renderDl = function(now, dls){ const entered = !$("v-dl").firstChild; orig(now, dls); renderCard(); if (entered) maybeRefresh() };
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("#tzl-card [data-tzl]"); if (!b) return;
+  if (b.dataset.tzl === "open") openSheet(b); else if (b.dataset.tzl === "refresh"){ if (TZL.state().blocked){ lastErr = ""; TZL.refresh({force: true}).then(() => renderCard(), () => renderCard()) } else refresh(true) }
+});
+
+const dlg = $("lemida");
+function paintRow(){
+  const s = TZL.state(), sub = $("more-lemida-sub"); if (!sub) return;
+  sub.textContent = s.blocked ? T.rowBlk : s.expired ? T.rowExp : s.connected ? T.rowOn + ((s.me && s.me.fullname) || "") : T.rowOff;
+}
+function paintSheet(){
+  if (!dlg) return;
+  const s = TZL.state(), on = s.connected && !s.expired;
+  $("lemida-steps").hidden = on; $("lemida-on").hidden = !on;
+  $("lemida-who").textContent = on ? T.who + ((s.me && s.me.fullname) || "") : "";
+  $("lemida-confirm").hidden = true; $("lemida-off").hidden = false;
+  $("lemida-cal-row").hidden = true; $("lemida-cal-get").hidden = false;
+  if (!on){ $("lemida-msg").textContent = s.expired ? T.expired : s.blocked ? T.blocked : ""; $("lemida-in").value = "" }
+}
+function openSheet(opener){
+  if (!dlg) return;
+  passport = TZL.newPassport();
+  $("lemida-open").href = TZL.launchUrl(passport);
+  $("lemida-paste").hidden = !(navigator.clipboard && navigator.clipboard.readText);
+  paintSheet();
+  if (opener && opener.focus) dlg._opener = opener;
+  dlg.showModal();
+}
+function join(text){
+  const msg = $("lemida-msg"), v = String(text || "").trim();
+  if (!v){ msg.textContent = T.empty; return }
+  msg.textContent = T.joining;
+  TZL.acceptLaunchLink(v, passport).then(r => {
+    if (r && r.ok){ msg.textContent = ""; dlg.close(); note(T.ok); return }
+    msg.textContent = T[(r && r.reason) || "badlink"] || T.badlink;
+  }, () => { msg.textContent = T.network });
+}
+if (dlg){
+  dlg.addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close() });
+  $("lemida-join").onclick = () => join($("lemida-in").value);
+  $("lemida-in").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); join(e.target.value) } });
+  $("lemida-paste").onclick = () => navigator.clipboard.readText().then(t => { $("lemida-in").value = t; join(t) }, () => { $("lemida-msg").textContent = T.pasteFail; $("lemida-in").focus() });
+  $("lemida-off").onclick = () => { $("lemida-off").hidden = true; const c = $("lemida-confirm"); c.hidden = false; $("lemida-off-yes").focus() };
+  $("lemida-off-no").onclick = () => { $("lemida-confirm").hidden = true; $("lemida-off").hidden = false; $("lemida-off").focus() };
+  $("lemida-off-yes").onclick = () => { TZL.disconnect(); dlg.close(); note(T.offDone) };
+  $("lemida-cal-get").onclick = () => {
+    const b = $("lemida-cal-get"); b.setAttribute("aria-disabled", "true");
+    TZL.calendarUrl().then(u => {
+      b.removeAttribute("aria-disabled"); if (!u){ $("lemida-cal-msg").textContent = T.calFail; return }
+      b.hidden = true; $("lemida-cal-row").hidden = false; $("lemida-cal-url").value = u; $("lemida-cal-ios").href = u.replace(/^https?:/, "webcal:"); $("lemida-cal-msg").textContent = "";
+    }, () => { b.removeAttribute("aria-disabled"); $("lemida-cal-msg").textContent = T.calFail });
+  };
+  $("lemida-cal-copy").onclick = async e => {
+    const u = $("lemida-cal-url"), b = e.currentTarget;
+    try{ await navigator.clipboard.writeText(u.value); b.textContent = T.copied }catch(err){ u.select(); b.textContent = T.copyFail }
+  };
+}
+if (typeof ACT !== "undefined") ACT.lemida = () => openSheet($("tab-more"));
+TZL.onChange(s => {
+  const was = lastState; lastState = JSON.stringify([s.connected, s.expired, s.blocked]);
+  if (!s.connected || s.expired || s.blocked) busy = false;
+  paintRow(); renderCard(); if (dlg && dlg.open) paintSheet();
+  if (was !== null && was !== lastState && s.connected && !s.expired && !s.blocked && !TZL.plate()) refresh(true);   /* just connected */
+});
+paintRow();
+window.TZLUI = {
+  openSheet: () => openSheet(null), renderCard, refresh,
+  isSubmitted: cmid => { const p = TZL.plate(); return !!cmid && !!p && (p.items || []).some(i => i.kind === "assign" && i.cmid === cmid && i.status === "submitted") }
+};
 })();
