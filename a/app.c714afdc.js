@@ -2599,10 +2599,11 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
   }).observe(document.body, {childList: true, characterData: true, subtree: true});
 })();
 ;
-"use strict";
 (function(){
+"use strict";
 var SITE = "https://lemida.biu.ac.il";
 var STORE = "tzofen-lemida-v1";
+var PP = "tzofen-lemida-pp"; /* the passport of an open connect round trip, 15 min, so a page reload while in Lemida does not break the paste */
 var WS = SITE + "/webservice/rest/server.php";
 var GAP = 1200;
 var ALLOW = ["core_webservice_get_site_info", "core_course_get_enrolled_courses_by_timeline_classification",
@@ -2639,13 +2640,16 @@ function md5(str){
 
 var S = load(), subs = [];
 function load(){ try { var v = localStorage.getItem(STORE); return v ? JSON.parse(v) : {}; } catch (e) { return {}; } }
-function save(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+var gen = 0; /* bumped by setKey and disconnect; a refresh that started before the bump stores nothing */
+function save(){ if (!S.key) return; try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
 function state(){ return { connected: !!S.key, expired: !!S.expired, blocked: !!S.blocked, at: S.at || null, me: S.me || null }; }
 function fire(){ var st = state(); subs.slice().forEach((cb) => { try { cb(st); } catch (e) {} }); }
 function onChange(cb){ subs.push(cb); return () => { var i = subs.indexOf(cb); if (i >= 0) subs.splice(i, 1); }; }
 
 var meOf = (i) => ({ userid: i.userid, fullname: i.fullname });
-function passport(){ var a = new Uint32Array(2); crypto.getRandomValues(a); return String(a[0]) + String(a[1]); }
+function passport(){ var a = new Uint32Array(2); crypto.getRandomValues(a); var v = String(a[0]) + String(a[1]); try { localStorage.setItem(PP, JSON.stringify({ v, t: Date.now() })); } catch (e) {} return v; }
+function lastPassport(){ try { var o = JSON.parse(localStorage.getItem(PP) || "null"); return o && o.v && Date.now() - o.t < 900e3 ? o.v : null; } catch (e) { return null; } }
+function safeLink(u){ return typeof u === "string" && u.indexOf(SITE + "/") === 0 ? u : ""; }
 function launchUrl(p){ return SITE + "/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=" + encodeURIComponent(p) + "&urlscheme=tzofen&confirmed=1"; }
 function idOf(url, re){ var m = typeof url === "string" && url.match(re); return m ? Number(m[1]) : null; }
 function cmidOf(link){ return idOf(link, /\/mod\/(?:assign|quiz)\/view\.php\?(?:[^#]*&)?id=(\d+)/); }
@@ -2693,13 +2697,13 @@ function ws(fn, params, key){
     for (var attempt = 0; attempt < 3; attempt++) {
       var res;
       try {
-        res = await fetch(WS, { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+        res = await fetch(WS, { method: "POST", body, redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" } });
       } catch (e) {
         if (attempt === 2) throw err("network");
         await sleep(2000 * 2 ** attempt);
         continue;
       }
-      if (/perfdrive|validate\./.test(res.url || "")) throw block(own);
+      if (res.type === "opaqueredirect" || /perfdrive|validate\./.test(res.url || "")) throw block(own);
       if (/^(429|50[234])$/.test(res.status)) { await sleep(3000 * 2 ** attempt); continue; }
       if (!res.ok) throw err("http", String(res.status));
       var data; try { data = JSON.parse(await res.text()); } catch (e) { throw block(own); }
@@ -2723,10 +2727,13 @@ function parseLink(txt, pp){
   try { parts = atob(b).split(":::"); } catch (e) { return { ok: false, reason: "badlink" }; }
   if (parts.length < 2 || !parts[1]) return { ok: false, reason: "badlink" };
   if (md5(SITE + pp) !== parts[0] && md5(SITE + "/" + pp) !== parts[0]) return { ok: false, reason: "badsig" };
+  if (!/^[A-Za-z0-9]{6,128}$/.test(parts[1])) return { ok: false, reason: "badlink" };
   return { ok: true, key: parts[1] };
 }
 function setKey(key, me){
-  S = { key, me, cache: { siteinfo: { t: Date.now(), v: me } }, plate: null, at: null, expired: false, blocked: false };
+  gen++;
+  S = { key, me, cache: { siteinfo: { t: Date.now(), v: me } }, plate: null, at: null, seenAt: null, expired: false, blocked: false };
+  try { localStorage.removeItem(PP); } catch (e) {}
   save(); fire();
 }
 async function accept(txt, pp){
@@ -2739,19 +2746,21 @@ async function accept(txt, pp){
     return { ok: false, reason: e.code === "invalidtoken" || e.code === "captcha" ? e.code : "network" };
   }
 }
-function disconnect(){ S = {}; try { localStorage.removeItem(STORE); } catch (e) {} fire(); }
+function disconnect(){ gen++; S = {}; try { localStorage.removeItem(STORE); localStorage.removeItem(PP); } catch (e) {} fire(); }
+function markSeen(){ if (S.key && S.at) { S.seenAt = S.at; save(); } }
 
 async function cached(name, ttl, force, load){
   var c = S.cache || (S.cache = {}), e = c[name];
   if (!force && e && Date.now() - e.t < ttl * 1000) return e.v;
-  var v = await load();
+  var g = gen, v = await load();
+  if (g !== gen) throw err("nokey");
   c[name] = { t: Date.now(), v };
   save();
   return v;
 }
 
 async function refresh(opts){
-  var force = !!(opts && opts.force);
+  var force = !!(opts && opts.force), g = gen;
   if (!S.key) throw err("nokey");
   if (S.expired) throw err("invalidtoken");
   S.blocked = false;
@@ -2791,9 +2800,11 @@ async function refresh(opts){
   var items = [];
   var item = (kind, o) => ({ kind, id: 0, cmid: null, courseId: null, course: null, title: "", due: null, opens: null, cutoff: null, extension: null,
     effective: 0, status: null, submittedAt: null, graded: false, grade: null, link: "", overdue: false, late: false, ...o });
+  var keep = {};
   for (var i = 0; i < assigns.length; i++) {
     var a = assigns[i], due = a.duedate || 0, cutoff = a.cutoffdate || 0, s;
     if (!((due >= now && due <= until) || (due && due < now && due > now - 60 * 86400) || cutoff > now)) continue;
+    keep["sub:" + a.id] = 1;
     try {
       s = await cached("sub:" + a.id, 600, force, async () => {
         var r = await ws("mod_assign_get_submission_status", { assignid: a.id }), la = r.lastattempt || {}, sub = la.submission || la.teamsubmission || {};
@@ -2821,18 +2832,20 @@ async function refresh(opts){
     if (e.modulename === "assign" || e.modulename === "quiz") return;
     var cid = e.course ? e.course.id : null;
     items.push(item("session", { id: e.id, cmid: idOf(e.url, /[?&]id=(\d+)/), courseId: cid, course: courseOf(cid), title: e.activityname || e.name,
-      due: e.timestart, opens: e.timestart, effective: e.timestart, link: e.url || "" }));
+      due: e.timestart, opens: e.timestart, effective: e.timestart, link: safeLink(e.url) }));
   });
   items.sort((x, y) => x.effective - y.effective);
 
-  var since = S.at ? Math.floor(S.at / 1000) : now - 7 * 86400;
+  var since = S.seenAt ? Math.floor(S.seenAt / 1000) : now - 7 * 86400;
   var news = notes.filter((n) => n.timecreated > since).sort((x, y) => y.timecreated - x.timecreated).slice(0, 20)
-    .map((n) => ({ kind: n.component + "/" + n.eventtype, subject: n.subject, time: n.timecreated, link: n.contexturl || null }));
+    .map((n) => ({ kind: n.component + "/" + n.eventtype, subject: n.subject, time: n.timecreated, link: safeLink(n.contexturl) || null }));
   var plate = {
     at: Date.now(), me, courses, items,
     grades: grades.flatMap((g) => { var c = byId[g.courseid]; return c ? [{ courseId: c.id, code: c.code, he: c.he, en: c.en, total: g.grade == null ? null : "" + g.grade }] : []; }),
     news, warnings: W
   };
+  if (g !== gen || !S.key) throw err("nokey");
+  Object.keys(S.cache || {}).forEach((k) => { if (k.indexOf("sub:") === 0 && !keep[k]) delete S.cache[k]; });
   S.plate = plate; S.at = plate.at;
   save(); fire();
   return plate;
@@ -2847,7 +2860,7 @@ async function calUrl(){
 }
 
 window.TZL = {
-  SITE, STORE, state, onChange, newPassport: passport, launchUrl,
+  SITE, STORE, state, onChange, newPassport: passport, lastPassport, launchUrl, markSeen,
   acceptLaunchLink: accept, disconnect, refresh, calendarUrl: calUrl,
   plate: () => S.plate || null, cmidOf, splitCourseName: splitName,
   _test: { ws, md5, parseLaunchLink: parseLink, setKeyForTest: setKey, setGap: (ms) => { GAP = ms; } }
@@ -2858,19 +2871,19 @@ window.TZL = {
 "use strict";
 const $ = id => document.getElementById(id);
 const T = {
-  row: "הלמדה שלי", rowOff: "ההגשות, הבחנים והציונים שלכם, רק במכשיר הזה", rowOn: "מחובר: ", rowExp: "החיבור פג, צריך לחבר שוב", rowBlk: "למדה ביקשה בדיקה, הקריאה נעצרה",
+  row: "הלמדה שלי", rowOff: "ההגשות, הבחנים והציונים שלכם, רק במכשיר הזה", rowOn: "החשבון המחובר: ", rowExp: "החיבור פג, צריך לחבר שוב", rowBlk: "למדה ביקשה בדיקה, הקריאה נעצרה",
   offer: "ההגשות שכבר הגשתם, הארכות, בחנים וציונים מהלמדה שלכם. נשמר רק במכשיר הזה.", connect: "חיבור הלמדה", again: "חיבור מחדש", retry: "ניסיון נוסף", refresh: "רענון",
   expired: "החיבור ללמדה פג. כדי להמשיך לראות את ההגשות שלכם מחברים שוב.",
   blocked: "למדה ביקשה בדיקה שהדף לא יכול לעבור, והקריאה נעצרה. אפשר לנסות שוב בעוד כמה דקות.",
   busy: "מתעדכן מלמדה...", net: "אין חיבור כרגע. מוצג מה שנשמר בפעם הקודמת.", err: "למדה לא ענתה כמו שצריך. מוצג מה שנשמר בפעם הקודמת.",
-  justNow: "עודכן עכשיו", minAgo: "עודכן לפני דקה", minsAgo: "עודכן לפני {n} דקות", hrsAgo: "עודכן לפני {n} שעות", daysAgo: "עודכן לפני {n} ימים",
+  justNow: "מהלמדה: עודכן עכשיו", minAgo: "מהלמדה: עודכן לפני דקה", minsAgo: "מהלמדה: עודכן לפני {n} דקות", hrsAgo: "מהלמדה: עודכן לפני {n} שעות", daysAgo: "מהלמדה: עודכן לפני {n} ימים",
   freshDetail: "הרשימה נקראת מהלמדה שלכם ונשמרת רק במכשיר הזה. רענון קורא שוב.",
-  none: "אין מטלות, בחנים או מפגשים פתוחים בלמדה.", openIn: "בלמדה", submitted: "הוגשה", draft: "טיוטה, לא הוגשה", late: "פתוח להגשה מאוחרת", missed: "לא הוגשה", ext: "הארכה עד", gradeW: "ציון",
+  none: "אין מטלות, בחנים או מפגשים פתוחים בלמדה.", openIn: "בלמדה", submitted: "הוגשה", draft: "טיוטה, לא הוגשה", late: "פתוח להגשה מאוחרת", missed: "לא הוגשה", ext: "הארכה עד", gradeW: "יש ציון",
   assign: "מטלה", quiz: "בוחן", session: "מפגש", closes: "נסגר", today: "היום", tomorrow: "מחר", inDays: "עוד {n} ימים", passed: "עבר", urgent: "דחוף",
   grades: "ציונים", gradesN: "{n} קורסים עם ציון עד עכשיו", gradesNone: "עדיין אין ציונים", gradesShow: "הצגת הציונים", gradesAll: "לדוח הציונים בלמדה", classHead: "של כל המחזור",
   news: "חדש מאז הפעם הקודמת", newsNone: "אין חדש מאז הפעם הקודמת",
-  who: "מחובר: ", off: "ניתוק", offYes: "כן, לנתק", cancel: "ביטול", offDone: "הלמדה נותקה",
-  joining: "בודק את הקישור...", ok: "הלמדה מחוברת", badlink: "זה לא קישור של למדה. מעתיקים את הקישור שמופיע אחרי הכניסה ומדביקים אותו שלם.",
+  who: "החשבון המחובר: ", off: "ניתוק", offYes: "כן, לנתק", cancel: "ביטול", offDone: "הלמדה נותקה",
+  joining: "הקישור נבדק...", ok: "הלמדה מחוברת", badlink: "זה לא קישור של למדה. מעתיקים את הקישור שמופיע אחרי הכניסה ומדביקים אותו שלם.",
   badsig: "הקישור שייך לפתיחה אחרת של למדה. לוחצים שוב על פתיחת למדה ומעתיקים את הקישור החדש.", invalidtoken: "למדה לא קיבלה את המפתח. מנסים שוב מההתחלה.",
   network: "אין חיבור ללמדה כרגע. מנסים שוב בעוד רגע.", captcha: "למדה ביקשה בדיקה בדפדפן. פותחים את למדה, עוברים אותה ומנסים שוב.", empty: "מדביקים קודם את הקישור.",
   pasteFail: "אי אפשר לקרוא מהלוח כאן. מדביקים בתיבה.", calGet: "קבלת קישור ליומן", calFail: "לא הצלחנו לקבל את הקישור ליומן כרגע.", calIos: "הוספה ליומן באייפון", copy: "העתקה", copied: "הועתק", copyFail: "סמנו והעתיקו"
@@ -2896,7 +2909,7 @@ function item(x){
   const kind = T[x.kind] || T.assign, who = (x.course && (x.course.he || x.course.en || x.course.code)) || "";
   const when = `${kind}${who ? " · " + esc(who) : ""} · ${x.kind === "quiz" ? T.closes + " " : ""}${p.hm}<span class="sr">, ${DAYS[p.wd]} ${dmS(t)}</span>`;
   let st;
-  if (sub) st = `<span class="dl-left dl-done">${T.submitted}${x.graded && x.grade ? ` · ${T.gradeW} <span class="num">${esc(x.grade)}</span>` : ""}</span>`;
+  if (sub) st = `<span class="dl-left dl-done">${T.submitted}${x.graded && x.grade ? ` · ${T.gradeW}` : ""}</span>`;
   else if (lateOpen) st = `<span class="dl-urgent">${T.late}</span><span class="dl-left">${x.cutoff ? dmS(x.cutoff) : ""}</span>`;
   else if (x.overdue && x.kind === "assign") st = `<span class="dl-left">${T.missed}</span>`;
   else st = `${hot ? `<span class="dl-urgent">${T.urgent}</span>` : ""}<span class="dl-left">${leftText(t)}</span>`;
@@ -2911,8 +2924,8 @@ function fold(key, label, body){ return `<details class="tzl-fold" data-k="${key
 function cardHtml(){
   const s = TZL.state(), p = TZL.plate();
   const btn = (act, label, primary) => `<button type="button" class="btn${primary ? " primary" : ""}" data-tzl="${act}">${label}</button>`;
-  if (s.blocked) return `<div class="tzl-offer"><p>${T.blocked}</p>${btn("refresh", T.retry)}</div>`;
-  if (s.expired) return `<div class="tzl-offer"><p>${T.expired}</p>${btn("open", T.again, true)}</div>`;
+  if (s.blocked) return `<div class="tzl-offer" data-state="blocked"><p>${T.blocked}</p>${btn("refresh", T.retry)}</div>`;
+  if (s.expired) return `<div class="tzl-offer" data-state="expired"><p>${T.expired}</p>${btn("open", T.again, true)}</div>`;
   if (!s.connected) return `<div class="tzl-offer"><p>${T.offer}</p>${btn("open", T.connect)}</div>`;
   if (!p) return `<p class="tzl-busy" role="status">${T.busy}</p>`;
   const items = p.items || [], gr = (p.grades || []).filter(g => g.total), news = p.news || [];
@@ -2923,8 +2936,7 @@ function cardHtml(){
     (items.length ? `<ul class="dls">${items.map(item).join("")}</ul>` : `<p class="clear">${T.none}</p>`) +
     `<p class="tzl-sub">${T.grades}: ${gr.length ? T.gradesN.replace("{n}", gr.length) : T.gradesNone}. <a href="${TZL.SITE}/grade/report/overview/index.php" target="_blank" rel="noopener">${T.gradesAll}</a></p>` +
     (gr.length ? fold("tzl-grades", T.gradesShow, `<ul>${gr.map(g => `<li><span>${esc(g.he || g.en || g.code)}</span><b class="num">${esc(g.total)}</b></li>`).join("")}</ul>`) : "") +
-    ((news.length ? fold("tzl-news", `${T.news} (${news.length})`, `<ul>${news.map(n => `<li><a href="${esc(n.link || TZL.SITE)}" target="_blank" rel="noopener">${esc(n.subject)}</a><small class="num">${dmS(n.time)}</small></li>`).join("")}</ul>`) : `<p class="tzl-sub">${T.newsNone}</p>`)) +
-    `<header class="sec-h tzl-end"><h2>${T.classHead}</h2></header>`;
+    ((news.length ? fold("tzl-news", `${T.news} (${news.length})`, `<ul>${news.map(n => `<li><a href="${esc(n.link || TZL.SITE)}" target="_blank" rel="noopener">${esc(n.subject)}</a><small class="num">${dmS(n.time)}</small></li>`).join("")}</ul>`) : `<p class="tzl-sub">${T.newsNone}</p>`));
 }
 function renderCard(){
   const v = $("v-dl"); if (!v || v.hidden) return;
@@ -2932,12 +2944,18 @@ function renderCard(){
   if (!c){ c = document.createElement("section"); c.id = "tzl-card"; c.className = "tzl-card"; c.setAttribute("aria-label", T.row); v.prepend(c) }
   else if (c !== v.firstElementChild) v.prepend(c);
   c.innerHTML = cardHtml();
+  c.setAttribute("aria-busy", busy ? "true" : "false");
+  const s = TZL.state(), want = s.connected && !s.expired && !s.blocked && TZL.plate();
+  let h = $("tzl-end");
+  if (want){ if (!h){ h = document.createElement("header"); h.id = "tzl-end"; h.className = "sec-h tzl-end"; h.innerHTML = `<h2>${T.classHead}</h2>` } if (h !== c.nextElementSibling) v.insertBefore(h, c.nextSibling) }
+  else if (h) h.remove();
 }
+function repaintAll(){ if (typeof render === "function") render(true); else renderCard() }
 function errText(e){ const k = e && e.code; return k === "network" ? T.net : k === "nokey" || k === "invalidtoken" || k === "captcha" || k === "refused" ? "" : T.err }
 function refresh(force){
   const s = TZL.state(); if (busy || !s.connected || s.blocked || s.expired) return;
   busy = true; lastErr = ""; renderCard(); say(T.busy);
-  TZL.refresh({force: !!force}).then(() => { lastErr = "" }, e => { lastErr = errText(e) }).then(() => { busy = false; renderCard() });
+  TZL.refresh({force: !!force}).then(() => { lastErr = "" }, e => { lastErr = errText(e) }).then(() => { busy = false; repaintAll() });
 }
 function maybeRefresh(){ const s = TZL.state(), p = TZL.plate(); if (s.connected && !s.blocked && !s.expired && (!p || Date.now() - p.at > 600e3)) refresh(false) }
 if (typeof renderDl === "function"){
@@ -2946,8 +2964,9 @@ if (typeof renderDl === "function"){
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#tzl-card [data-tzl]"); if (!b) return;
-  if (b.dataset.tzl === "open") openSheet(b); else if (b.dataset.tzl === "refresh"){ if (TZL.state().blocked){ lastErr = ""; TZL.refresh({force: true}).then(() => renderCard(), () => renderCard()) } else refresh(true) }
+  if (b.dataset.tzl === "open") openSheet(b); else if (b.dataset.tzl === "refresh"){ if (TZL.state().blocked){ lastErr = ""; TZL.refresh({force: true}).then(() => repaintAll(), () => renderCard()) } else refresh(true) }
 });
+document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("#tzl-card details[data-k=tzl-news]") && e.target.open) TZL.markSeen() }, true);
 
 const dlg = $("lemida");
 function paintRow(){
@@ -2961,11 +2980,12 @@ function paintSheet(){
   $("lemida-who").textContent = on ? T.who + ((s.me && s.me.fullname) || "") : "";
   $("lemida-confirm").hidden = true; $("lemida-off").hidden = false;
   $("lemida-cal-row").hidden = true; $("lemida-cal-get").hidden = false;
-  if (!on){ $("lemida-msg").textContent = s.expired ? T.expired : s.blocked ? T.blocked : ""; $("lemida-in").value = "" }
+  $("lemida-in").value = ""; $("lemida-join").classList.remove("primary");
+  if (!on) $("lemida-msg").textContent = s.expired ? T.expired : s.blocked ? T.blocked : "";
 }
 function openSheet(opener){
   if (!dlg) return;
-  passport = TZL.newPassport();
+  passport = TZL.lastPassport() || TZL.newPassport();
   $("lemida-open").href = TZL.launchUrl(passport);
   $("lemida-paste").hidden = !(navigator.clipboard && navigator.clipboard.readText);
   paintSheet();
@@ -2976,7 +2996,9 @@ function join(text){
   const msg = $("lemida-msg"), v = String(text || "").trim();
   if (!v){ msg.textContent = T.empty; return }
   msg.textContent = T.joining;
-  TZL.acceptLaunchLink(v, passport).then(r => {
+  const pp = passport || TZL.lastPassport() || "";
+  TZL.acceptLaunchLink(v, pp).then(r => {
+    $("lemida-in").value = "";
     if (r && r.ok){ msg.textContent = ""; dlg.close(); note(T.ok); return }
     msg.textContent = T[(r && r.reason) || "badlink"] || T.badlink;
   }, () => { msg.textContent = T.network });
@@ -2985,6 +3007,7 @@ if (dlg){
   dlg.addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close() });
   $("lemida-join").onclick = () => join($("lemida-in").value);
   $("lemida-in").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); join(e.target.value) } });
+  $("lemida-in").addEventListener("input", e => $("lemida-join").classList.toggle("primary", !!e.target.value.trim()));
   $("lemida-paste").onclick = () => navigator.clipboard.readText().then(t => { $("lemida-in").value = t; join(t) }, () => { $("lemida-msg").textContent = T.pasteFail; $("lemida-in").focus() });
   $("lemida-off").onclick = () => { $("lemida-off").hidden = true; const c = $("lemida-confirm"); c.hidden = false; $("lemida-off-yes").focus() };
   $("lemida-off-no").onclick = () => { $("lemida-confirm").hidden = true; $("lemida-off").hidden = false; $("lemida-off").focus() };
@@ -3005,10 +3028,12 @@ if (typeof ACT !== "undefined") ACT.lemida = () => openSheet($("tab-more"));
 TZL.onChange(s => {
   const was = lastState; lastState = JSON.stringify([s.connected, s.expired, s.blocked]);
   if (!s.connected || s.expired || s.blocked) busy = false;
-  paintRow(); renderCard(); if (dlg && dlg.open) paintSheet();
-  if (was !== null && was !== lastState && s.connected && !s.expired && !s.blocked && !TZL.plate()) refresh(true);   /* just connected */
+  paintRow();
+  if (was !== lastState) repaintAll(); else renderCard();
+  if (dlg && dlg.open && was !== lastState) paintSheet();
+  if (s.connected && !s.expired && !s.blocked && !TZL.plate() && !busy) refresh(true);   /* just connected, or connected before the page loaded */
 });
-paintRow();
+paintRow(); renderCard();
 window.TZLUI = {
   openSheet: () => openSheet(null), renderCard, refresh,
   isSubmitted: cmid => { const p = TZL.plate(); return !!cmid && !!p && (p.items || []).some(i => i.kind === "assign" && i.cmid === cmid && i.status === "submitted") }
