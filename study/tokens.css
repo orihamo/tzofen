@@ -86,7 +86,7 @@
   --scrim: rgb(41 41 34 / 0.35);
   /* glass, only on what floats: the places, the course bar, the way out. A thin fill, a light upper rim, a sheen from above, a soft shadow */
   --glass: color-mix(in srgb, var(--surface) 42%, transparent);   /* the text on it stays above 4.5:1 also over a filled button (tests/walk.py, glass) */
-  --glass-bar: color-mix(in srgb, var(--surface) 88%, transparent);   /* the bar at the bottom of a phone: things pass under it all the time */
+  --glass-bar: color-mix(in srgb, var(--surface) 94%, transparent);   /* the bar at the bottom of a phone: things pass under it all the time */
   --glass-line: color-mix(in srgb, var(--edge) 42%, transparent);
   --glass-rim: inset 0 1px 0 #fff, inset 0 0 0 1.5px rgb(255 255 255 / 0.6), inset 0 -8px 12px -9px rgb(41 41 34 / 0.2);
   --glass-sheen: linear-gradient(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 50%, rgb(255 255 255 / 0.1));
@@ -130,7 +130,7 @@
   --learning: #949185;
   --scrim: rgb(0 0 0 / 0.55);
   --glass: color-mix(in srgb, var(--surface) 62%, transparent);
-  --glass-bar: color-mix(in srgb, var(--surface) 90%, transparent);
+  --glass-bar: color-mix(in srgb, var(--surface) 95%, transparent);
   --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 0 0 1.5px rgb(255 255 255 / 0.05), inset 0 -8px 12px -9px rgb(0 0 0 / 0.5);
   --glass-sheen: linear-gradient(rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 48%, rgb(255 255 255 / 0.03));
   --glass-light: rgb(255 255 255 / 0.13);

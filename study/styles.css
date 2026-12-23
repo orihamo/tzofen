@@ -223,6 +223,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .cover { display: grid; }
 .cv { display: grid; gap: var(--s6); padding: var(--s7) var(--s6); border-radius: var(--radius-cover); background: var(--cover) linear-gradient(200deg, var(--cover), var(--cover-2)); color: var(--on-cover); box-shadow: var(--cover-shadow); }
 .cv > * { min-width: 0; }
+.gaps { padding: var(--s3) var(--s2) 0; }
 .cv-t { display: grid; gap: var(--s2); }
 .cv h1 { font-size: var(--fs-cover); font-weight: var(--fw-bold); line-height: 1.12; }
 .cv-k, .cv-facts, .ring, .cv-goals h2 { color: var(--on-cover-2); font-size: var(--fs-label); line-height: var(--lh-body); }

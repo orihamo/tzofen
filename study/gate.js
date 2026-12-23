@@ -68,8 +68,9 @@ const Gate = (() => {
   /* what a person typed: the class link, or the password */
   async function enter(text) {
     const id = classIdFrom(text);
+    fromLink = id || fromLink;
     return !!text.trim() && (id ? byClass(id) : byPassword(text));
   }
   const lesson = async file => unlock(await load("content/l/" + file + ".json"));
-  return { CLASS, takeLink, index, enter, lesson };
+  return { CLASS, takeLink, index, enter, lesson, classId: () => fromLink || get(CLASS) };
 })();

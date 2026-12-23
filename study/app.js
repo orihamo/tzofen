@@ -351,6 +351,14 @@
     if (to && !RM.matches) arc[1].animate([{ strokeDasharray: "0 100" }, { strokeDasharray: to + " 100" }], { duration: 700, easing: EASE });
     return h("div", { class: "ring" }, h("span", { class: "ring-g" }, s, h("b", { class: "num", dir: "ltr" }, part + "/" + all)), h("span", {}, what));
   }
+  /* a class without a usable recording has no lesson. Said, so nobody looks for it */
+  function gaps(c) {
+    const have = rowsOf(c.key).map(x => x.n).filter(n => n < 100), out = [];
+    for (let i = 1; i < Math.max(0, ...have); i++) if (!have.includes(i)) out.push(i);
+    if (!out.length) return null;
+    const list = out.length === 1 ? c.unit + " " + out[0] : plural(c.unit) + " " + out.slice(0, -1).join(", ") + " ו-" + out[out.length - 1];
+    return h("p", { class: "sub gaps" }, list + (out.length === 1 ? " לא כאן, כי אין לו הקלטה." : " לא כאן, כי אין להם הקלטה."));
+  }
   function cover(c) {
     const rows = rowsOf(c.key), did = rows.filter(x => learned(x.id)).length, now = inProgress() || nextLesson(), ex = examLine(c), next = nextLine(c);
     return h("section", { class: "cover" }, h("div", { class: "cv" },
@@ -358,7 +366,7 @@
       A(c.goals).length ? h("div", { class: "cv-goals" }, h("h2", {}, "מה תדעו בסוף הקורס"), h("ul", {}, c.goals.map(g => h("li", {}, ic("l-check"), h("span", { text: g }))))) : null,
       h("div", { class: "cv-side" }, ring(did, rows.length, "למדתם " + did + " מתוך " + many(rows.length, c.unit + " אחד", plural(c.unit))),
         h("ul", { class: "cv-facts" }, ex && h("li", {}, ic("l-calendar-clock"), h("span", {}, ex)), next && h("li", {}, ic("l-clock"), h("span", {}, next)), c.grade && h("li", {}, ic("l-award"), h("span", { text: "הציון: " + c.grade }))))),
-      h("nav", { class: "tabs", "aria-label": "השיעורים בקורס" }, rows.map(x => h("a", { href: "#learn/" + x.id, class: learned(x.id) ? "did" : x === now ? "now" : null, title: x.label + ": " + x.title, "aria-label": x.label + ": " + x.title + (learned(x.id) ? ", למדתם" : x === now ? ", השיעור הבא שלכם" : "") }, learned(x.id) ? ic("l-check") : x.n > 100 ? ic("l-film") : String(x.n)))));
+      h("nav", { class: "tabs", "aria-label": "השיעורים בקורס" }, rows.map(x => h("a", { href: "#learn/" + x.id, class: learned(x.id) ? "did" : x === now ? "now" : null, title: x.label + ": " + x.title, "aria-label": x.label + ": " + x.title + (learned(x.id) ? ", למדתם" : x === now ? ", השיעור הבא שלכם" : "") }, learned(x.id) ? ic("l-check") : x.n > 100 ? ic("l-film") : String(x.n)))), gaps(c));
   }
   function front() {
     const n = IDX.lessons.length, q = IDX.lessons.reduce((a, x) => a + x.q.length, 0), did = IDX.lessons.filter(x => learned(x.id)).length;
