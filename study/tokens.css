@@ -1,0 +1,169 @@
+/* Every size, space and colour of the site, in one place. styles.css only uses these names.
+   Sizes: UI-BRIEF-v4 (reading text 18px on a phone, 22px on a laptop, line height 1.6, blocks 24 and 32 apart, 62 characters to a line).
+   Colours: the National Security trainer as it is (natsec-quiz/styles.css). Ink blue = where to act or what to remember, green = right, red = wrong,
+   everything else is ink on paper. */
+
+:root {
+  /* ---- type: Heebo. rem, so "גודל טקסט" (data-size) and the browser's own text size move everything. 1rem = 16px ---- */
+  --font: Heebo, system-ui, sans-serif;
+  --scale: 1;                 /* 1, 1.12, 1.25: the three steps of the text size control */
+  --fs-read: 1.125rem;        /* 18  short lines, full explanation, example, feedback */
+  --fs-question: 1.3125rem;   /* 21  the question */
+  --fs-option: 1.125rem;      /* 18  an answer, a class name in a list */
+  --fs-title: 1.625rem;       /* 26  the title of an idea or a class */
+  --fs-page: 1.95rem;         /* 31  the title of a place */
+  --fs-head: 1.35rem;         /* 21.6  a heading inside a screen */
+  --fs-body: 1.0625rem;       /* 17  buttons, lists, everything that is not reading */
+  --fs-label: 0.9375rem;      /* 15  labels, meta, source */
+  --fs-place: min(0.875rem, 4.6vw);   /* 14  names in the floating bar */
+  --fs-score: 3rem;
+  --fs-cover: 2.05rem;        /* 33  the name of the course on its cover */
+  --fw-bold: 700;
+  --lh-read: 1.6;
+  --lh-body: 1.5;
+  --lh-head: 1.3;
+  --fw-text: 400;
+  --fw-mid: 500;
+  --fw-strong: 600;
+  --measure: min(39.2rem, 680px);   /* 62 characters of the reading text (a Heebo digit is .562em wide), one width for every block of a card */
+
+  /* ---- space ---- */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s7: 32px;
+  --s8: 40px;
+  --side: 20px;               /* page margin */
+  --pad: 16px;                /* inside a card */
+  --gap-par: 1em;             /* between two paragraphs or two short lines */
+  --gap-block: 24px;          /* between two blocks of an idea card */
+  --gap-section: 32px;        /* between two sections of a screen */
+  --gap-option: 10px;         /* between two answers */
+
+  /* ---- shape and size ---- */
+  --radius: 12px;
+  --radius-cover: 22px;
+  --radius-in: 6px;
+  --round: 999px;
+  --hit: 44px;                /* smallest thing to tap */
+  --row: 61px;                /* the row at the top: the way back, and from 960px the places */
+  --pick: 0px;                /* the course bar under it, where there is one (data-pick) */
+  --fade: 26px;               /* names fade out at the end of the course bar when more of them wait there */
+  --answer: 56px;             /* smallest answer */
+  --rule: 5px;                /* the ink-blue bar of "רעיון לזכור" */
+  --w-page: 1080px;
+  --w-wide: 1290px;           /* a class on a big screen: list, figure and lines side by side */
+  --w-col: var(--measure);    /* reading column */
+  --w-aside: 284px;           /* the list beside it */
+  --stroke: 1.75;
+
+  /* ---- colour: light, the default for everyone ---- */
+  color-scheme: light;
+  --paper: #f7f5ef;
+  --surface: #fffef9;
+  --wash: #ebe9e1;
+  --line: #dcd9d0;
+  --edge: #817e75;
+  --text: #292922;
+  --secondary: #4e4e46;
+  --muted: #65645b;
+  --accent: #274e79;
+  --on-accent: #fffef9;
+  --cover: #274e79;           /* the cover of a course: the one strong surface of the site */
+  --cover-2: #1d3d61;
+  --on-cover: #fffef9;
+  --on-cover-2: #d5e0ec;
+  --cover-line: rgb(255 255 255 / 0.2);
+  --cover-shadow: 0 1px 2px rgb(41 41 34 / 0.12), 0 26px 46px -28px rgb(29 61 97 / 0.75);
+  --card-shadow: 0 1px 2px rgb(41 41 34 / 0.05), 0 12px 26px -20px rgb(41 41 34 / 0.35);
+  --good: #326443;
+  --bad: #963e32;
+  --unseen: #d7d4ca;
+  --learning: #878578;
+  --scrim: rgb(41 41 34 / 0.35);
+  /* glass, only on what floats: the places, the course bar, the way out. A thin fill, a light upper rim, a sheen from above, a soft shadow */
+  --glass: color-mix(in srgb, var(--surface) 42%, transparent);   /* the text on it stays above 4.5:1 also over a filled button (tests/walk.py, glass) */
+  --glass-bar: color-mix(in srgb, var(--surface) 88%, transparent);   /* the bar at the bottom of a phone: things pass under it all the time */
+  --glass-line: color-mix(in srgb, var(--edge) 42%, transparent);
+  --glass-rim: inset 0 1px 0 #fff, inset 0 0 0 1.5px rgb(255 255 255 / 0.6), inset 0 -8px 12px -9px rgb(41 41 34 / 0.2);
+  --glass-sheen: linear-gradient(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 50%, rgb(255 255 255 / 0.1));
+  --glass-light: rgb(255 255 255 / 0.9);      /* the spot of light under the pointer */
+  --glass-shadow: 0 1px 2px rgb(41 41 34 / 0.08), 0 14px 34px -16px rgb(41 41 34 / 0.42);
+  --glass-lift: 0 2px 4px rgb(41 41 34 / 0.08), 0 22px 44px -18px rgb(41 41 34 / 0.5);
+  --lens: var(--surface);                     /* the raised piece: the chosen course, and what the pointer is on */
+  --lens-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(41 41 34 / 0.07), 0 1px 2px rgb(41 41 34 / 0.14), 0 7px 14px -6px rgb(41 41 34 / 0.34);
+
+  /* ---- motion ---- */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-press: 120ms;
+  --t-state: 200ms;
+  --pop: 1.08;                /* how much a piece of the bar grows under the pointer */
+  --t-pop: 520ms;             /* until the spring rests. Most of the way is done after 120 */
+  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+/* "מצב כהה", a switch the student turns on */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #201f1c;
+  --surface: #282723;
+  --wash: #35342e;
+  --line: #403f38;
+  --edge: #8a887d;
+  --text: #f0eee6;
+  --secondary: #d4d1c6;
+  --muted: #b3afa2;
+  --accent: #a2c5ef;
+  --on-accent: #172c45;
+  --cover: #24466c;
+  --cover-2: #1a3451;
+  --on-cover: #f7f4ea;
+  --on-cover-2: #c9d6e4;
+  --cover-line: rgb(255 255 255 / 0.16);
+  --cover-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 26px 46px -28px rgb(0 0 0 / 0.9);
+  --card-shadow: none;
+  --good: #93c5a0;
+  --bad: #eda99d;
+  --unseen: #44433c;
+  --learning: #949185;
+  --scrim: rgb(0 0 0 / 0.55);
+  --glass: color-mix(in srgb, var(--surface) 62%, transparent);
+  --glass-bar: color-mix(in srgb, var(--surface) 90%, transparent);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 0 0 1.5px rgb(255 255 255 / 0.05), inset 0 -8px 12px -9px rgb(0 0 0 / 0.5);
+  --glass-sheen: linear-gradient(rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 48%, rgb(255 255 255 / 0.03));
+  --glass-light: rgb(255 255 255 / 0.13);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 34px -16px rgb(0 0 0 / 0.85);
+  --glass-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 22px 44px -18px rgb(0 0 0 / 0.95);
+  --lens: #45443d;
+  --lens-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.5), 0 7px 14px -6px rgb(0 0 0 / 0.7);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --spring: linear(0, 0.058, 0.197, 0.372, 0.551, 0.712, 0.846, 0.947, 1.016, 1.059, 1.079, 1.083, 1.077, 1.065, 1.05, 1.035, 1.022, 1.011, 1.003, 0.998, 0.995, 0.993, 0.993, 0.994, 0.995, 0.996, 1); }
+}
+:root[data-pick] { --row: 58px; --pick: 64px; }
+:root[data-size="1"] { --scale: 1.12; }
+:root[data-size="2"] { --scale: 1.25; }
+
+@media (min-width: 700px) {
+  :root { --side: 32px; --pad: 24px; }
+}
+@media (min-width: 960px) {
+  :root {
+    --fs-read: 1.375rem;      /* 22 */
+    --fs-question: 1.5625rem; /* 25 */
+    --fs-option: 1.25rem;     /* 20 */
+    --fs-title: 2.125rem;     /* 34 */
+    --fs-page: 2.55rem;       /* 41 */
+    --fs-cover: 3rem;         /* 48 */
+    --fs-head: 1.65rem;       /* 26 */
+    --fs-body: 1.125rem;      /* 18 */
+    --fs-label: 1rem;         /* 16 */
+    --fs-place: 1rem;
+    --measure: min(47.9rem, 680px);
+    --gap-block: 32px;
+    --row: 84px;
+  }
+  :root[data-pick] { --row: 76px; --pick: 66px; }
+}

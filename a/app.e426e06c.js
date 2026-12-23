@@ -29,6 +29,16 @@ function cleanTitle(t){
   const out = s.replace(/(:\s*(?:בוחן|מבחן|מטלה \d+))\s*:\s*/u, "$1 - ");
   return out || String(t == null ? "" : t).trim();
 }
+const picOf = p => /^(site_pics\/[\w-]+\.webp|data:image\/webp;base64,[\w+/=]+)$/.test(p) ? p : "";
+function cleanLinks(o){
+  const out = {}, str = v => typeof v === "string" ? v.trim() : "";
+  for (const [k, xs] of Object.entries(o && typeof o === "object" && !Array.isArray(o) ? o : {})){
+    const ok = (Array.isArray(xs) ? xs : []).filter(x => x && typeof x === "object")
+      .map(x => ({k: str(x.k), t: str(x.t), s: str(x.s), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : "", f: str(x.f), b: str(x.b), p: picOf(x.p), u: safeUrl(x.u, ["https:"])})).filter(x => x.t && x.u);
+    if (ok.length) out[k] = ok;
+  }
+  return out;
+}
 const DATA = JSON.parse(document.getElementById("data").textContent);
 (function normalise(){
   const A = v => Array.isArray(v) ? v : [], O = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -44,6 +54,7 @@ const DATA = JSON.parse(document.getElementById("data").textContent);
     const k = s.date + "|" + s.time + "|" + s.title; if (seenS.has(k)) return false; seenS.add(k); return true;   // a repeated row would repeat ids
   });
   DATA.notes = O(DATA.notes); DATA.courses = O(DATA.courses); DATA.lessons = O(DATA.lessons); DATA.library = O(DATA.library);
+  DATA.links = cleanLinks(DATA.links); DATA.study = O(DATA.study);
   DATA.lecturers = O(DATA.lecturers); DATA.electives = O(DATA.electives); DATA.taskhelp = O(DATA.taskhelp); DATA.checked = O(DATA.checked);
   DATA.semester = O(DATA.semester); DATA.semester.from = DATA.semester.from || "2026-10-01"; DATA.semester.to = DATA.semester.to || "2027-07-31";
   for (const k of Object.keys(DATA.courses)) if (!DATA.courses[k] || typeof DATA.courses[k] !== "object") delete DATA.courses[k];   // a null course would throw in every list
@@ -105,11 +116,11 @@ for (const [src, isHash] of [[location.hash.slice(1), true], [location.search.sl
   for (const part of src.split("&")){
     const i = part.indexOf("="); if (i < 1 || i === part.length - 1) continue;
     const k = part.slice(0, i), v = part.slice(i + 1);
-    if (!(k in ADDR)){ ADDR[k] = v; if (isHash && !["d","s","t"].includes(k)) REST.push([k, v]) }
+    if (!(k in ADDR)){ ADDR[k] = v; if (isHash && !["d","s","t","c"].includes(k)) REST.push([k, v]) }
   }
 }
 function hashParam(k){ return Object.prototype.hasOwnProperty.call(ADDR, k) ? ADDR[k] : null }
-const TAB_ALIAS = {courses:"prep"};   // the tab is called "קורסים"; old links say prep
+const TAB_ALIAS = {courses:"prep", lib:"prep"};   // the tab is called "קורסים"; old links say prep, and lib from the time the library was a tab of its own
 const tabName = t => TAB_ALIAS[t] || t;
 const IN_APP = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 if (!S && IN_APP && hashParam("s")){  // only inside a home-screen app, never from a forwarded link
@@ -123,11 +134,13 @@ function driveIdFrom(t){
   const m = t.match(/[#&?]d=([A-Za-z0-9_-]{20,80})/) || t.match(/\/folders\/([A-Za-z0-9_-]{20,80})/) || t.match(/[?&]id=([A-Za-z0-9_-]{20,80})/) || t.match(/^([A-Za-z0-9_-]{20,80})$/);
   return m ? m[1] : null;
 }
+const LEAVING = /^(prac|practice|study)$/.test(hashParam("t") || "") && /^https?:$/.test(location.protocol) && navigator.onLine !== false;
+if (LEAVING) location.replace("study/?from=today" + (validId(hashParam("d")) ? "#d=" + hashParam("d") : ""));
 function storedDrive(){ try{ const v = localStorage.getItem(DKEY); return validId(v) ? v : null }catch(e){ return null } }
 let DRIVE_ID = storedDrive();
 let PENDING_D = validId(hashParam("d")) && hashParam("d") !== DRIVE_ID ? hashParam("d") : null;
 let VAULT_OK = false;
-let FOLDERS = {}, LESSONS = {}, DFILES = {}, DFOLD = {};
+let FOLDERS = {}, LESSONS = {}, DFILES = {}, DFOLD = {}, CLASS_LINKS = {}, VAULT_WAIT = !!(DRIVE_ID || PENDING_D);   // VAULT_WAIT: a key is here and has not been tried yet
 async function decryptVault(id){
   if (!validId(id) || !DATA.vault || !(window.crypto && crypto.subtle)) return null;
   try{
@@ -137,7 +150,7 @@ async function decryptVault(id){
     return JSON.parse(new TextDecoder().decode(pt));
   }catch(e){ return null }
 }
-function applyVault(v){ VAULT_OK = true; FOLDERS = v.c || v; LESSONS = v.l || {}; DFILES = v.f || {}; DFOLD = v.g || {}; render(true) }
+function applyVault(v){ VAULT_OK = true; FOLDERS = v.c || v; LESSONS = v.l || {}; DFILES = v.f || {}; DFOLD = v.g || {}; CLASS_LINKS = cleanLinks(v.links); VAULT_WAIT = false; render(true) }
 function adoptDrive(id, v){ DRIVE_ID = id; try{ localStorage.setItem(DKEY, id) }catch(e){} showDrive(); applyVault(v); writeAddress() }
 let SWD_ASK = null;
 async function offerDrive(id){
@@ -149,6 +162,7 @@ async function offerDrive(id){
 async function openVault(){
   if (DRIVE_ID){ const v = await decryptVault(DRIVE_ID); if (v) applyVault(v); else FOLDERS = {} }
   if (PENDING_D){ const id = PENDING_D; PENDING_D = null; await offerDrive(id) }
+  if (VAULT_WAIT){ VAULT_WAIT = false; render(true) }
 }
 function showDrive(){
   if (!DRIVE_ID) return;
@@ -157,6 +171,7 @@ function showDrive(){
 }
 showDrive();
 function writeAddress(){
+  if (LEAVING) return;
   const h = [];
   if (DRIVE_ID) h.push("d=" + DRIVE_ID);
   if (S) h.push("s=" + b64u(JSON.stringify(S)));
@@ -726,7 +741,7 @@ function renderWeek(now,list,dls){
     `<div class="strip-card">${stripHtml(ws,list,now,dls,SEL_DAY)}</div><div class="agenda">${pastGroup}${ag}</div>`;
 }
 function freshChip(label, detail, stale){
-  return `<details class="fresh-chip${stale?" stale":""}" data-k="fresh"><summary>${label}${ICON.chev}</summary><p>${detail}</p></details>`;
+  return `<details class="fresh-chip${stale?" stale":""}" data-k="fresh"><summary><span>${label}</span>${ICON.chev}</summary><p>${detail}</p></details>`;
 }
 function renderDl(now,dls){
   const v=document.getElementById("v-dl");
@@ -762,14 +777,10 @@ function hwItem(x,done,fb){
   return dlItem(x,fb,on).replace('<li class="dl','<li class="hw'+(on?' done':'')+' dl')
     .replace(/<\/li>$/,`<button type="button" class="hw-check" role="checkbox" aria-checked="${on}" aria-label="${on?"בוצע":"סימון כבוצע"}: ${esc(x.label)}, ${DAYS[wday(x.date)]} ${dm(x.date)}" data-hw="${esc(hwId(x))}"><i>${IC("check")}</i></button></li>`);
 }
-function prepLinks(s,nm){
-  const out=[], al=l=>nm?` aria-label="${esc(l+": "+nm)}"`:"";
-  if (s.lemida) out.push(`<a class="btn ext" href="${esc(s.lemida)}" target="_blank" rel="noopener"${al("הקורס בלמדה")}>הקורס בלמדה</a>`);
-  const lauren = s.course.key==="biblio" && S && S.biblio==="lauren";
-  const lessonDir = !lauren && s.n && (LESSONS[s.course.key]||{})[s.n];
-  const folder = lessonDir || (!lauren && FOLDERS[s.course.key]);
-  if (folder) out.push(`<a class="btn ext" href="https://drive.google.com/drive/folders/${encodeURIComponent(folder)}" target="_blank" rel="noopener"${al(lessonDir?"חומרי השיעור":"חומרי הקורס")}>${lessonDir?"חומרי השיעור":"חומרי הקורס"}</a>`);
-  return out.length?`<div class="acts">${out.join("")}</div>`:"";
+const isLauren = k => k==="biblio" && !!S && S.biblio==="lauren";   // the materials are of the other group
+function lessonBtn(s,nm){
+  const id = s && s.n && !isLauren(s.course.key) && (LESSONS[s.course.key]||{})[s.n];
+  return id ? `<div class="acts"><a class="btn ext" href="https://drive.google.com/drive/folders/${encodeURIComponent(id)}" target="_blank" rel="noopener" aria-label="${esc("חומרי השיעור: "+nm)}">חומרי השיעור</a></div>` : "";
 }
 const SEENKEY="tzofen-home-v1-seen";
 let PREP_NEW=new Set();
@@ -852,7 +863,7 @@ function wpTask(x,now,done,cname){
     (x.type.src===WP_SRC.lemida?"":`<small class="ci-src">מקור: ${esc(x.type.src)}</small>`)+`</li>`;
 }
 function wpRow(r,now,done,isNew,day){
-  const s=r.next, cs=Object.values(DATA.courses).find(c=>c.key===r.key)||{};
+  const s=r.next;
   const where=s?`מקום: ${esc(whereText({place:s.where, mine:!!(s.ref&&s.ref.mine)}) || "המקום עוד לא פורסם")}`:"";
   const items=r.lines.map(l=>l.k==="topic"||l.k==="note"
       ? `<li><p class="m"><b>${l.label}</b><span>${bidi(l.text)}</span></p></li>`
@@ -861,14 +872,13 @@ function wpRow(r,now,done,isNew,day){
   const lec=lecturerOf(r.key), nq=r.tasks.find(x=>x.type.test);
   const meta=[lec?`מרצה: ${esc(lec.name)}`:"", nq?`${dlKind(nq)==="exam"?"המבחן הבא":"הבוחן הבא"}: ${DAYS[wday(nq.date)]} <span class="num">${dm(nq.date)}</span>`:""].filter(Boolean).join(" · ");
   const chg=s&&s.change?`<p class="cw-change">${CHANGE_RX.test(s.change)?"שינוי ביום הזה":"הערה"}: ${esc(s.change)}. <a class="ext" href="${esc(DATA.source)}" target="_blank" rel="noopener">לצפייה בלו"ז הרשמי</a></p>`:"";
-  return `<li class="cw has-fb" data-course="${esc(r.key)}"><div class="cw-h"><h2 class="cw-name">${bidi(r.name)}${isNew?` <span class="tag"><span class="sr"> </span>חדש</span>`:""}</h2>`+
+  return `<li class="cw one has-fb" data-course="${esc(r.key)}"><div class="cw-h"><h2 class="cw-name">${bidi(r.name)}${isNew?` <span class="tag"><span class="sr"> </span>חדש</span>`:""}</h2>`+
     (s?`<small class="cw-when">השיעור הבא: ${day(s.date)} · <span class="num">${s.start}</span></small>`:`<small class="cw-when">אין שיעורים נוספים בלו"ז</small>`)+`</div>`+
     (where?`<p class="cw-where">${where}</p>`:"")+
     (meta?`<p class="cw-meta">${meta}</p>`:"")+chg+
     (s&&!r.info?`<p class="ci-empty">בלי נושא או קריאה עדיין, בדקו בלמדה.</p>`:"")+
     (items.length?`<ul class="ci-list">${items.join("")}</ul>`:"")+
-    recList(r.key)+
-    `<div class="cw-foot">`+prepLinks(s&&s.ref?s.ref:{lemida:cs.lemida, course:{key:r.key}, n:0}, r.name)+`<div class="cw-fb">${fbLink(r.name,"קורסים")}</div></div></li>`;
+    `<div class="cw-foot">`+lessonBtn(s&&s.ref, r.name)+`<div class="cw-fb">${fbLink(r.name,"קורסים")}</div></div></li>`;
 }
 function stripCourse(label, name){
   const l=String(label||""), n=String(name||"");
@@ -888,55 +898,11 @@ function recList(key){
   const link=cs&&cs.lemida?`<a class="ext-link ext" href="${esc(cs.lemida)}" target="_blank" rel="noopener" aria-label="ההקלטות בדף הקורס בלמדה: ${esc(cs.name)}">ההקלטות בלמדה</a>`:"";
   return `<details class="cw-rec rec-c" data-k="rec:${esc(key)}"><summary><span class="rn">${recN(rs.length)}${fresh?'<span class="tag"><span class="sr"> </span>חדש</span>':""}</span>${ICON.chev}</summary><div class="rec-in">${rows}${link}</div></details>`;
 }
-function wpBare(rows,day){
-  const n=rows.length;
-  const li=rows.map(r=>{
-    const s=r.next, cs=Object.values(DATA.courses).find(c=>c&&c.key===r.key)||{};
-    const when=s?`${day(s.date)} · <span class="num">${s.start}</span>`:"אין שיעורים נוספים בלו\"ז";
-    const rc=(DATA.recordings||[]).filter(x=>x.key===r.key).length;
-    const body=`<span class="bare-n">${bidi(r.name)}</span><small>${when}${rc?` · ${recN(rc)}`:""}</small>`;
-    return `<li>${cs.lemida?`<a class="bare-a ext" href="${esc(cs.lemida)}" target="_blank" rel="noopener" aria-label="${esc(r.name)}, הקורס בלמדה">${body}</a>`:`<span class="bare-a">${body}</span>`}</li>`;
-  }).join("");
-  return `<li class="cw cw-bare has-fb"><div class="bare-head"><p class="bare-t">${n===1?"קורס אחד בלי נושא עדיין":n+" קורסים בלי נושא עדיין"}, בדקו בלמדה.</p><div class="cw-fb">${fbLink(n===1?rows[0].name:"קורסים בלי נושא","קורסים")}</div></div><ul class="bare-list">${li}</ul></li>`;
-}
-let PREP_FILTER="";
 function recLen(l){ const p=String(l||"").split(":").map(Number); if (p.length<2||p.some(isNaN)) return ""; const m=p.length===3?p[0]*60+p[1]:p[0]; if (m<60) return m===1?"דקה":m+" דקות"; const h=Math.floor(m/60), r=m%60, hs=nHours(h); return r ? and(hs, r===1?"דקה":r+" דקות") : hs }
-function renderPrep(now,list,dls){
-  const v=document.getElementById("v-prep");
-  if (!S){ v.innerHTML=emptyState(); return }
-  const t=Date.now();
-  const day=iso=>iso===now.date?"היום":iso===addDays(now.date,1)?"מחר":`${DAYS[wday(iso)]} ${dm(iso)}`;
-  const sess=list.map(s=>({key:s.course.key, name:s.course.name||s.title, date:s.date, start:s.start, startMs:startAt(s), endMs:endAt(s),
-    mine:!!s.mine, where:(s.course&&s.course.place)||"", lesson:s.lesson||{}, change:CHANGES[s.date]||"", ref:s}));
-  const names=Object.fromEntries(Object.values(DATA.courses).map(c=>[c.key,c.name]));
-  const plan=weekPlan(sess, dls.map(x=>Object.assign({dueMs:dueAt(x).getTime()},x)), t, names);
-  const courses=plan.rows.map(r=>({key:r.key,name:r.name}));
-  if (PREP_FILTER && !courses.some(c=>c.key===PREP_FILTER)) PREP_FILTER="";
-  const shown=PREP_FILTER?plan.rows.filter(r=>r.key===PREP_FILTER):plan.rows;
-  const laterShown=PREP_FILTER?[]:plan.later;
-  const chips=courses.length>1?`<div class="pf"><label for="pf-sel">קורס</label><select id="pf-sel"><option value="">כל הקורסים</option>`+courses.map(c=>`<option value="${esc(c.key)}"${PREP_FILTER===c.key?" selected":""}>${esc(c.name)}</option>`).join("")+`</select></div>`:"";
-  const done=hwDone();
-  const ck=DATA.checked||{};
-  const stale=ck.readings && daysFrom(ck.readings,now.date)>=7;
-  const sl=stampText(ck.lemida,now), sr=stampText(ck.readings,now);
-  const checkedLine=freshChip(stale&&sr ? `הקריאות עודכנו ${sr}` : sl ? `עודכן ${sl}` : "לא ידוע מתי עודכן",
-    `${sl?`ההגשות עודכנו ${sl}`:"לא ידוע מתי עודכנו ההגשות"}, ${sr?`והקריאות והנושאים ${sr}`:"ולא ידוע מתי עודכנו הקריאות והנושאים"}. חסר משהו? בדקו בלמדה. ${FB_LINE_TXT}`, stale);
-  let cards="", bare=[];
-  for (const r of shown){
-    if (!r.info && !r.tasks.length) bare.push(r);
-    else cards+=wpRow(r,now,done,PREP_NEW.has(r.key+"|"+(r.next&&r.next.date)),day);
-  }
-  if (bare.length) cards+=wpBare(bare,day);
-  const body=checkedLine+(shown.length?`<ul class="dls prep">${cards}</ul>`:`<p class="clear">אין שיעורים או תאריכים קרובים${PREP_FILTER?" בקורס הזה":""}.</p>`)+
-    (laterShown.length?`<p class="prep-note">אין שיעור בחודש הקרוב: ${laterShown.map(x=>`${bidi(x.name)} (<span class="num">${dm(x.date)}</span>)`).join(", ")}</p>`:"");
-  v.innerHTML=chips+`<section><p class="sec-sub">הנושא, ההקלטות והבחנים של כל קורס</p>${body}</section>`;
-}
-
-
 const LIB_KIND_NAME={summaries:"סיכומי השיעורים", prep:"הכנה לשיעורים", guides:"מפות, מדריכים ומילון", lecturer:"חומרי המרצה מהלמדה"};
 const LIB_ORDER=["summaries","prep","guides","lecturer"];
 const LIB_EXT={pdf:"PDF", mp3:"שמע", pptx:"PPT", ppt:"PPT", docx:"DOC", doc:"DOC", txt:"TXT", html:"קישורים", xlsx:"XLS"};
-let LIB_Q="", LIB_OPEN=null, LIB_MINE=[];
+let LIB_Q="";
 const LIB_GO=IC("arrow-up-right","lib-go flip");
 const LIB_WHERE={prep:"3 - הכנה לשיעורים", guides:"0 - מפות, מדריכים ומילון", lecturer:"1 - חומרי המרצה (מהלמדה)"};
 function libExact(key,path){
@@ -966,7 +932,7 @@ function libRow(key,lesson,f,now,kind,extra){
   const chips=(paths||[]).map((p,i)=>({v:(vars&&vars[i])||"גרסה נוספת",e:ex[i]})).slice(1).filter(c=>c.e&&c.e.exact==="file");
   const shownVars=(vars||[]).filter((v,i)=>v&&(i===0||!(ex[i]&&ex[i].exact==="file")));
   const sub=[kindTxt, shownVars.length?shownVars.join(" · "):"", extra||"", where].filter(Boolean).join(" · ");
-  const body=`<span class="lib-n"><bdi>${esc(name)}</bdi>${fresh?'<span class="tag"><span class="sr"> </span>חדש</span>':""}${sub?`<small>${esc(sub)}</small>`:""}</span>`;
+  const body=`<span class="lib-n">${iso(esc(name))}${fresh?'<span class="tag"><span class="sr"> </span>חדש</span>':""}${sub?`<small>${esc(sub)}</small>`:""}</span>`;
   const label=`${name}${vars&&vars[0]?" ("+vars[0]+")":""}`;
   const a=href?`<a class="lib-r lib-main" href="${esc(href)}" target="_blank" rel="noopener" aria-label="${esc(label)}, נפתח בדרייב${where?", "+esc(where):""}">${body}${LIB_GO}</a>`:`<span class="lib-r lib-main">${body}</span>`;
   if (!chips.length) return a;
@@ -979,70 +945,260 @@ function libBody(key,groups,now){
     gs.sort((a,b)=> kind==="lecturer"||kind==="guides" ? String(a[1]).localeCompare(String(b[1]),"he",{numeric:true}) : (b[2]-a[2]) || String(b[1]).localeCompare(String(a[1]),"he"));
     const inner=gs.map(g=>{
       const rows=`<ul class="lib-f">${g[3].map(f=>`<li>${libRow(key,g[2],f,now,kind)}</li>`).join("")}</ul>`;
-      return (g[1]?`<p class="lib-g"><bdi>${esc(libGroupName(g[1]))}</bdi></p>`:"")+rows;
+      return (g[1]?`<p class="lib-g">${iso(esc(libGroupName(g[1])))}</p>`:"")+rows;
     }).join("");
     const n=gs.reduce((a,g)=>a+g[3].length,0);
     h+= kind==="lecturer"
       ? `<details class="lib-lec" data-k="lec:${esc(key)}"><summary>${LIB_KIND_NAME[kind]} (${n})</summary>${inner}</details>`
-      : `<h2 class="lib-k">${LIB_KIND_NAME[kind]}</h2>${inner}`;
+      : `<h3 class="lib-k">${LIB_KIND_NAME[kind]}</h3>${inner}`;
   }
   return h;
 }
-function libList(now){
-  const L=DATA.library||{}, names=Object.fromEntries(Object.values(DATA.courses).map(c=>[c.key,c.name]));
-  const keys=Object.keys(L).sort((a,b)=>{ const ia=LIB_MINE.indexOf(a), ib=LIB_MINE.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b) });
-  const q=LIB_Q.trim().toLowerCase();
-  if (q){
-    const hits=[];
-    for (const k of keys) for (const g of L[k]) for (const f of g[3]) if ((f[0]+" "+g[1]+" "+(names[k]||"")).toLowerCase().includes(q)) hits.push([k,g,f]);
-    if (!hits.length) return `<p class="clear">לא נמצא כלום עבור "${esc(LIB_Q.trim())}". אפשר לנסות מילה קצרה יותר.</p>`;
-    return `<ul class="lib-f lib-found">${hits.slice(0,60).map(([k,g,f])=>`<li>${libRow(k,g[2],f,now,g[0],`${names[k]||k}${g[1]?" · "+libGroupName(g[1]):""}`)}</li>`).join("")}</ul>`+(hits.length>60?`<p class="prep-note">מוצגות 60 התוצאות הראשונות מתוך ${hits.length}. כדאי לדייק את החיפוש.</p>`:"");
-  }
-  if (LIB_OPEN===null) LIB_OPEN=new Set(keys.length?[keys.find(k=>LIB_MINE.includes(k))||keys[0]]:[]);
-  return keys.map(k=>{
-    const n=L[k].reduce((a,g)=>a+g[3].length,0), fresh=L[k].reduce((a,g)=>a+g[3].filter(f=>{const d=daysFrom(f[2],now.date); return d>=0&&d<=3}).length,0);
-    return `<details class="lib-c" data-lib="${esc(k)}"${LIB_OPEN.has(k)?" open":""}><summary><span class="lib-cn">${bidi(names[k]||k)}</span><span class="lib-cm">${n===1?"קובץ אחד":n+" קבצים"}${fresh?`<span class="tag"><span class="sr">, </span>${fresh===1?"חדש אחד":fresh+" חדשים"}</span>`:""}</span></summary><div class="lib-b"${LIB_OPEN.has(k)?"":" data-lazy=\"1\""}>${LIB_OPEN.has(k)?libBody(k,L[k],now):""}</div></details>`;   // a folded course is built when it is opened
-  }).join("");
+const SHORT={admin:"מינהל ציבורי", mgmt:"ניהול", biblio:"ביבליוגרפיה", nego:"משא ומתן", crypto:"הצפנה", cyber:"סייבר", natsec:"ביטחון לאומי", stats:"סטטיסטיקה", ai:"בינה מלאכותית",
+  terror:"טרור וגרילה", statsb:"סטטיסטיקה ב'", mideast:"מזרח תיכון", orgs:"ארגונים", cyberop:"דעת קהל", morocco:"יהדות מרוקו"};   // the names of the course bar in לומדים
+const shortOf = k => SHORT[k] || courseNameOf(k) || k;
+const PICKKEY=KEY+"-course";
+let PICK=""; try{ PICK=localStorage.getItem(PICKKEY)||"" }catch(e){}   // "" is "הכול"
+const FILES_OPEN=new Set();
+const libReady = () => !!(DRIVE_ID && VAULT_OK && Object.keys(FOLDERS).length);
+const filesOf = k => Array.isArray(DATA.library[k]) ? DATA.library[k] : [];
+const isStudySite = u => /^https:\/\/orihamo\.github\.io\/tzofen\/study\/?([?#]|$)/.test(u) || u.startsWith(new URL("study/", location.href).href);
+const linksOf = k => (DATA.links[k]||[]).concat(CLASS_LINKS[k]||[]).filter(x=>!isStudySite(x.u));
+
+const STUDY_KEYS=Object.keys(DATA.study).length ? Object.keys(DATA.study) : ["admin","mgmt","biblio","nego","crypto","cyber","natsec","stats","ai"];
+const studyUrl = (tab,k) => "study/?from="+tab+(k && STUDY_KEYS.includes(k) ? "#home/"+k : "");
+function studyTab(){ document.getElementById("tab-study").href=studyUrl(TAB, TAB==="prep"?PICK:"") }
+
+const iso = h => `<bdi${/[א-ת]/.test(h)?' dir="rtl"':""}>${h}</bdi>`;
+function hubRow(o){
+  const sub=o.s.filter(Boolean).map(iso).join(o.apart?" ":" · ");
+  const body=`${o.pic?`<img class="hub-p" src="${o.pic}" alt="" width="72" height="54" decoding="async">`:""}<span class="hub-t"><b>${iso(esc(o.t))}${o.fresh?'<span class="tag"><span class="sr"> </span>חדש</span>':""}</b>${sub?`<small${o.apart?' class="apart"':""}>${sub}</small>`:""}</span>`;
+  if (o.pick) return `<button type="button" class="hub-r" data-pick="${esc(o.pick)}">${body}${IC("caret-right","lib-go flip")}</button>`;
+  return `<a class="hub-r${o.main?" hub-main":""}${o.pic?" has-p":""}" href="${esc(o.href)}"${o.here?"":' target="_blank" rel="noopener"'}>${body}${o.here?IC("caret-right","lib-go flip"):LIB_GO}</a>`;
 }
-function renderLibrary(now,force,list){
-  const v=document.getElementById("v-lib"); if (!v) return;
-  if (list) LIB_MINE=[...new Set(list.filter(s=>endAt(s)>Date.now()).sort((a,b)=>startAt(a)-startAt(b)).map(s=>s.course&&s.course.key).filter(Boolean))];
-  if (v.hidden && !force) return;   // built when the tab is first opened, repainted only while it is showing
-  const L=DATA.library||{}, total=Object.values(L).reduce((a,gs)=>a+gs.reduce((b,g)=>b+g[3].length,0),0);
-  if (!total){ v.innerHTML=`<p class="clear">הספרייה עדיין ריקה.</p>`; return }
-  if (!(DRIVE_ID && VAULT_OK && Object.keys(FOLDERS).length)){
-    v.dataset.ready="";
-    v.innerHTML=`<div class="lib-note"><p>הספרייה נפתחת מהקישור של הקבוצה בוואטסאפ, זה שיש בסופו <bdi class="ltr-run" dir="ltr" lang="en">#d=</bdi> ואחריו אותיות ומספרים. הדביקו אותו פעם אחת והחומרים יופיעו כאן.</p><button type="button" class="btn primary" data-open-set>הדבקת הקישור</button></div>`;
-    return;
+const hubList = rows => rows.length ? `<ul class="hub-c">${rows.map(r=>`<li>${r}</li>`).join("")}</ul>` : "";
+const hubSec = (name,body,note) => body ? `<section class="hub-s"><header class="sec-h"><h2>${name}</h2></header>${note?`<p class="sec-sub">${note}</p>`:""}${body}</section>` : "";
+const hubTwo = (a,b) => `<div class="hub-two${b?"":" one"}"><div>${a}</div>${b?`<div>${b}</div>`:""}</div>`;
+
+const LINK_WORD={notebook:"NotebookLM", video:"סרטון", file:"קובץ"};
+function linkHref(x){ const own=x.f==="ours" && x.k==="site" ? studyOf({url:x.u}) : null; return own ? studyHref(own) : x.u }
+function linkRow(x,o){
+  o=o||{}; const word=x.k==="file" && x.s ? "" : LINK_WORD[x.k]||"";   // "PDF" already says it is a file
+  return hubRow({href:linkHref(x), t:x.t, pic:x.p, s:[o.course||"", word && !x.s.includes(word) ? word : "", esc(x.s), x.f==="class" && !o.inClass ? "מהכיתה" : "", esc(x.b||""), o.date && x.d ? dm(x.d) : ""]});
+}
+const isClassItem = x => x.f==="class" && x.k!=="site", isOfficial = x => x.k==="official" || x.f==="official" && x.k!=="site";
+function sitesOf(k){
+  const xs=linksOf(k).filter(x=>x.k==="site" && !isOfficial(x)), path=u=>u.split(/[?#]/)[0];
+  for (const x of DATA.deadlines) if (x.study && (x.course||"")===k && !xs.some(y=>path(y.u)===path(x.study.url))) xs.push({k:"site", f:"ours", t:"אתר הלימוד: "+shortOf(k), s:x.study.inside, d:"", b:"", u:x.study.url});
+  return xs;
+}
+function studyFirst(k){
+  const [l,q]=Array.isArray(DATA.study[k]) ? DATA.study[k] : [];
+  return hubRow({main:true, here:true, href:studyUrl("prep",k), pic:picOf(DATA.studypic), t:k?"לומדים: "+shortOf(k):"לומדים",
+    s:[!k ? "כל השיעורים צעד אחר צעד, עם שאלות ובוחן דמה" : l && q ? `${count(+l)}, ${+q} שאלות עם הסבר` : "שיעור צעד אחר צעד, עם שאלות והסבר לכל תשובה"]});
+}
+function learnRows(k){
+  return (!k || STUDY_KEYS.includes(k) ? [studyFirst(k)] : [])
+    .concat(sitesOf(k).map(x=>linkRow(x)), linksOf(k).filter(x=>!isClassItem(x) && !isOfficial(x) && x.k!=="site").map(x=>linkRow(x)));
+}
+const classRows = k => linksOf(k).filter(x=>isClassItem(x) && !isOfficial(x)).map(x=>linkRow(x,{inClass:true,date:true}));
+function officialHtml(items,k,extra,skip){
+  const seen=new Set(skip?[skip]:[]), out=[];
+  for (const [t,u,s] of items.concat(linksOf(k).filter(isOfficial).map(x=>[x.t,x.u,x.s]))){
+    const id=String(u||"").replace(/\/+$/,""); if (!u || seen.has(id)) continue; seen.add(id);
+    out.push(`<li><a class="btn" href="${esc(u)}" target="_blank" rel="noopener"><span>${bidi(t)}${s?`<small class="btn-sub">${bidi(s)}</small>`:""}</span></a></li>`);
   }
-  if (!v.dataset.ready){
-    v.innerHTML=`<p class="sec-sub">${total===1?"קובץ אחד":total+" קבצים"} בדרייב</p><div id="lib-note"></div><div class="lib-find"><input type="search" id="lib-q" placeholder="חיפוש בכל החומרים" aria-label="חיפוש בספרייה" autocomplete="off" enterkeyhint="search"></div><div id="lib-list"></div>`;
-    v.dataset.ready="1";
-    document.getElementById("lib-q").addEventListener("input",e=>{ LIB_Q=e.target.value; document.getElementById("lib-list").innerHTML=libList(nowIL()) });
-    v.addEventListener("toggle",e=>{
-      const d=e.target;
-      if (d.dataset&&d.dataset.lib){
-        if (LIB_OPEN===null) LIB_OPEN=new Set();
-        d.open?LIB_OPEN.add(d.dataset.lib):LIB_OPEN.delete(d.dataset.lib);
-        const b=d.querySelector(":scope>.lib-b[data-lazy]");
-        if (d.open && b){ b.innerHTML=libBody(d.dataset.lib,(DATA.library||{})[d.dataset.lib]||[],nowIL()); b.removeAttribute("data-lazy") }
-      }
-    },true);
-  }
-  document.getElementById("lib-note").innerHTML = freshChip(`הרשימה נכון ל-<span class="num">${dm(DATA.built||now.date)}</span>`, "לחיצה על קובץ פותחת את התיקייה שלו בדרייב. סיכומים נפתחים בתיקיית השיעור, והשאר בתיקיית הקורס, ומתחת לכל קובץ כתוב באיזו תת-תיקייה הוא.", false);
-  const act=document.activeElement, typing=act&&act.id==="lib-q";
-  const list_=document.getElementById("lib-list"); const y=window.scrollY;
-  list_.innerHTML=libList(now);
-  if (!typing) window.scrollTo(0,y);
+  return hubSec("רשמי ושימושי", (out.length?`<ul class="hub-links">${out.join("")}</ul>`:"")+(extra||""));
 }
 
-const H1_NAME={today:"היום ומחר", week:"השבוע", prep:"קורסים", lib:"ספרייה", dl:"דדליינים", prac:"תרגול"};
+function lessonOf(g){
+  const name=String(g[1]||""), dt=name.match(/\s*\((\d{1,2})\.(\d{1,2})(?:\.(20\d\d))?\)\s*$/), y=+DATA.semester.from.slice(0,4), p2=x=>String(x).padStart(2,"0");
+  const d=g[4] || (dt ? `${dt[3]||(+dt[2]>=9?y:y+1)}-${p2(dt[2])}-${p2(dt[1])}` : ""), bare=dt ? name.slice(0,dt.index) : name;
+  const m=bare.match(/^(שיעור|מפגש) 0*(\d+) - (.*)$/), r=!m && bare.match(/^הקלט\S*(?: זום)? - (.*)$/);
+  const n=m?m[1]+" "+m[2]:r?"הקלטה":"";
+  return {d, n, tag:[n, d?dm(d):""].filter(Boolean).join(", "), t:m?m[3]:r?r[1]:bare};
+}
+const fileRank = f => /פורמט ישן|גרסה/.test(f[0]) ? 3 : /^סיכום( פשוט)?$/.test(f[0]) ? 0 : f[1]==="pdf" && (f[3]||[]).some(Boolean) ? 1 : 2;
+const mainFile = g => g[3].slice().sort((a,b)=>fileRank(a)-fileRank(b))[0];
+function versionOf(k,f,v){ const i=(f[3]||[]).indexOf(v), e=i<0 ? null : libExact(k,(f[4]||[])[i]); return e && e.exact==="file" ? e.href : "" }
+function lessonRows(k){
+  return filesOf(k).filter(g=>g[0]==="summaries" && g[3].length).map(g=>({g, l:lessonOf(g)}))
+    .sort((a,b)=>b.l.d.localeCompare(a.l.d) || b.g[2]-a.g[2]).map(({g,l})=>{
+      const f=mainFile(g), one=libExact(k,(f[4]||[])[0]), folder=one?one.href:libHref(k,g[2],"summaries");
+      let b=["נייד","מחשב"].map(v=>[versionOf(k,f,v),v]).filter(x=>x[0]);
+      if (!b.length && folder) b=[[folder, one && one.exact==="file" ? "פתיחת הסיכום" : "לתיקיית השיעור"]];
+      return `<div class="hub-l"><span class="hub-t">${l.tag?`<small>${esc(l.tag)}</small>`:""}<b>${iso(esc(l.t))}</b></span><span class="hub-b">`+
+        b.map(([u,v])=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(v+": "+l.t)}, נפתח בדרייב">${v}</a>`).join("")+`</span></div>`;
+    });
+}
+
+function filesHtml(k,now){
+  const gs=filesOf(k), all=gs.flatMap(g=>g[3]), isNew=f=>{ const d=daysFrom(f[2],now.date); return d>=0 && d<=3 }, fresh=all.filter(isNew).length, on=FILES_OPEN.has(k);
+  if (!all.length || !libReady()) return "";
+  return `<details class="lib-c" data-lib="${esc(k)}"${on?" open":""}><summary><h2 class="lib-cn">כל הקבצים</h2><span class="lib-cm">${all.length===1?"קובץ אחד":all.length+" קבצים"}${fresh?`<span class="tag"><span class="sr">, </span>${fresh===1?"חדש אחד":fresh+" חדשים"}</span>`:""}</span></summary><div class="lib-b">${on?filesBody(k,now):""}</div></details>`;
+}
+function filesBody(k,now){ return `<p class="lib-note">הרשימה נכון ל-<span class="num">${dm(DATA.built||now.date)}</span>. לחיצה פותחת את הקובץ בדרייב, או את התיקייה שלו.</p>`+libBody(k,filesOf(k),now) }
+document.getElementById("c-body").addEventListener("toggle",e=>{
+  const d=e.target, k=d.dataset&&d.dataset.lib; if (!k) return;
+  if (d.open) FILES_OPEN.add(k); else { FILES_OPEN.delete(k); return }
+  const b=d.querySelector(".lib-b"); if (b && !b.firstChild) b.innerHTML=filesBody(k,nowIL());   // a list is built when it is opened
+},true);
+function lockedNote(){
+  if (libReady() || VAULT_WAIT) return "";
+  return `<div class="lib-note lib-lock"><p>הסיכומים, הקבצים וחומרי הכיתה נפתחים מהקישור של הקבוצה בוואטסאפ, זה שיש בסופו <bdi class="ltr-run" dir="ltr" lang="en">#d=</bdi> ואחריו אותיות ומספרים. הדביקו אותו פעם אחת והם יופיעו כאן.</p><button type="button" class="btn primary" data-open-set>הדבקת הקישור</button></div>`;
+}
+
+function recentRows(keys){
+  const out=[], wide=matchMedia("(min-width:900px)").matches;
+  for (const k of keys.concat("")){
+    for (const x of linksOf(k)) if (x.d && x.k!=="site" && !isOfficial(x)) out.push([x.d, linkRow(x,{course:k?esc(shortOf(k)):"", date:true})]);
+    if (libReady()) for (const g of filesOf(k)) for (const f of g[0]==="summaries" ? [mainFile(g)] : g[3]){
+      if (!f || fileRank(f)===3) continue;
+      const own=g[0]==="summaries", l=own?lessonOf(g):null, one=libExact(k,(f[4]||[])[0]);
+      const href=versionOf(k,f,wide?"מחשב":"נייד") || (one?one.href:libHref(k,g[2],g[0])); if (!href) continue;
+      out.push([f[2], hubRow({href, t:own?l.t:f[0], s:[esc(shortOf(k)), own?esc(l.n):"", esc(LIB_EXT[f[1]]||String(f[1]).toUpperCase()), dm(f[2])]})]);
+    }
+  }
+  return out.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6).map(x=>x[1]);
+}
+function findHtml(now){
+  const names=k=>courseNameOf(k)||k, q=LIB_Q.trim().toLowerCase(), hits=[];
+  for (const k of new Set([...C_ORDER.mine, ...C_ORDER.others, "", ...Object.keys(DATA.links), ...Object.keys(CLASS_LINKS)])) for (const x of linksOf(k)) if ((x.t+" "+x.s+" "+names(k)).toLowerCase().includes(q)) hits.push(linkRow(x,{course:k?esc(shortOf(k)):"", date:true}));
+  const links=hits.length; let n=links;
+  for (const k of [...C_ORDER.mine, ...C_ORDER.others]) for (const g of filesOf(k)) for (const f of g[3]) if ((f[0]+" "+g[1]+" "+names(k)).toLowerCase().includes(q)){
+    if (++n<=60) hits.push(libRow(k,g[2],f,now,g[0],`${names(k)}${g[1]?" · "+libGroupName(g[1]):""}`));
+  }
+  if (!n) return `<p class="clear">לא נמצא כלום עבור "${esc(LIB_Q.trim())}". אפשר לנסות מילה קצרה יותר.</p>`;
+  return `<ul class="hub-c lib-f">${hits.map(h=>`<li>${h}</li>`).join("")}</ul>`+(n>60?`<p class="prep-note">מוצגות 60 התוצאות הראשונות מתוך ${n}. כדאי לדייק את החיפוש.</p>`:"");
+}
+let C_ORDER={mine:[],later:[],others:[]};
+function sortCourses(now,list,dls){
+  const horizon=addDays(now.date,28), mine=[], later=[], others=[];
+  for (const c of Object.values(DATA.courses)){
+    const k=c.key, ss=list.filter(s=>s.course.key===k), has=filesOf(k).length>0 || linksOf(k).length>0;
+    if (!takes(S,k)){ if (has) others.push(k); continue }
+    if (has || ss.some(s=>s.date<=horizon) || dls.some(x=>x.course===k) || DATA.recordings.some(r=>r.key===k)) mine.push(k);
+    else if (ss.length) later.push({name:c.name, date:ss[0].date});
+  }
+  for (const k of Object.keys(DATA.library)) if (filesOf(k).length && !courseNameOf(k)) others.push(k);   // files of a course the timetable does not know
+  later.sort((a,b)=>a.date.localeCompare(b.date));
+  C_ORDER={mine,later,others};
+}
+function checkedChip(now){
+  const ck=DATA.checked, stale=ck.readings && daysFrom(ck.readings,now.date)>=7, sl=stampText(ck.lemida,now), sr=stampText(ck.readings,now);
+  return freshChip(stale&&sr ? `הקריאות עודכנו ${sr}` : sl ? `עודכן ${sl}` : "לא ידוע מתי עודכן",
+    `${sl?`ההגשות עודכנו ${sl}`:"לא ידוע מתי עודכנו ההגשות"}, ${sr?`והקריאות והנושאים ${sr}`:"ולא ידוע מתי עודכנו הקריאות והנושאים"}. חסר משהו? בדקו בלמדה. ${FB_LINE_TXT}`, stale);
+}
+function allPage(now,sess,dls,day){
+  const t=Date.now(), rows=C_ORDER.mine.map(k=>{
+    const s=sess.find(x=>x.key===k && !x.mine && x.endMs>t), x=dls.find(x=>x.course===k && isTest(x) && dueAt(x).getTime()>t);
+    return {at:Math.min(s?s.startMs:Infinity, x?dueAt(x).getTime():Infinity), h:hubRow({pick:k, apart:true, t:courseNameOf(k), fresh:!!s && PREP_NEW.has(k+"|"+s.date),
+      s:[s ? s.startMs<=t ? "השיעור מתקיים עכשיו" : `השיעור הבא: ${day(s.date)} · ${s.start}` : 'אין שיעורים נוספים בלו"ז', x ? `${dlKind(x)==="exam"?"המבחן הבא":"הבוחן הבא"}: ${DAYS[wday(x.date)]} ${dm(x.date)}` : ""]})};
+  }).sort((a,b)=>a.at-b.at || 0);
+  const sites=learnRows("").concat(C_ORDER.mine.flatMap(k=>sitesOf(k).map(x=>linkRow(x,{course:x.t.includes(shortOf(k))?"":esc(shortOf(k))}))));
+  const others=C_ORDER.others.length ? `<details class="hub-more" data-k="others"><summary>קורסים שלא סימנתם (${C_ORDER.others.length})${ICON.chev}</summary>${hubList(C_ORDER.others.map(k=>hubRow({pick:k, t:courseNameOf(k)||k, s:[]})))}</details>` : "";
+  const courses=hubList(rows.map(r=>r.h))+(C_ORDER.later.length?`<p class="prep-note">אין שיעור בחודש הקרוב: ${C_ORDER.later.map(x=>`${bidi(x.name)} (<span class="num">${dm(x.date)}</span>)`).join(", ")}</p>`:"")+others+checkedChip(now);
+  return hubTwo(hubSec("אתרים ללימוד", hubList(sites))+hubSec("לפי קורס", courses)+lockedNote(),
+    officialHtml([["למדה","https://lemida.biu.ac.il/my/"],['לו"ז השיעורים הרשמי',DATA.source],["הדרייב של הכיתה",DRIVE_ID?"https://drive.google.com/drive/folders/"+DRIVE_ID+"?usp=sharing":""]],"")+
+    classSec("")+hubSec("נוסף לאחרונה", hubList(recentRows(C_ORDER.mine))));
+}
+const classSec = k => { const r=classRows(k), n=r.length>8 ? 6 : r.length;
+  return hubSec("מהכיתה", hubList(r.slice(0,n))+(r.length>n ? `<details class="hub-more" data-k="class"><summary>עוד ${r.length-n} מהכיתה${ICON.chev}</summary>${hubList(r.slice(n))}</details>` : ""), "הכינו סטודנטים. כדאי לבדוק מול החומר."); };
+
+function coursePage(k,now,sess,dls,day){
+  const c=Object.values(DATA.courses).find(c=>c.key===k)||{}, name=c.name||k, mine=C_ORDER.mine.includes(k);
+  const own=sess.filter(s=>s.key===k && !s.mine), r=weekPlan(own, dls.filter(x=>x.course===k).map(x=>Object.assign({dueMs:dueAt(x).getTime()},x)), Date.now(), {[k]:name}, {sessMs:Infinity}).rows[0]
+    || {key:k, name, next:null, info:false, lines:[], tasks:[]};
+  const next=mine ? `<section><ul class="dls prep">${wpRow(r,now,hwDone(),PREP_NEW.has(k+"|"+(r.next&&r.next.date)),day)}</ul>${checkedChip(now)}</section>`
+    : `<p class="quiet box">${bidi(name)} לא מסומן בהגדרות שלכם, לכן השיעורים והמבחנים שלו לא מופיעים. <button type="button" class="linkbtn" data-open-set>להגדרות</button></p>`;
+  const lemida=r.next && r.next.ref ? r.next.ref.lemida : isLauren(k) ? "" : c.lemida, folder=!isLauren(k) && FOLDERS[k];
+  return hubTwo(next+hubSec("ללמוד ולתרגל", hubList(learnRows(k)))+(libReady() && !isLauren(k) ? hubSec("סיכומים לפי שיעור", hubList(lessonRows(k))) : lockedNote()),
+    classSec(k)+
+    officialHtml([["הקורס בלמדה",lemida],["התיקייה בדרייב",folder?"https://drive.google.com/drive/folders/"+encodeURIComponent(folder):""]],k,recList(k),isLauren(k)?c.lemida:"")+filesHtml(k,now));
+}
+
+function renderPrep(now,list,dls){
+  const v=document.getElementById("c-body"), find=document.getElementById("c-find");
+  if (!S){ document.getElementById("cbar").hidden=find.hidden=true; v.innerHTML=emptyState(); return }
+  sortCourses(now,list,dls);
+  const day=iso=>iso===now.date?"היום":iso===addDays(now.date,1)?"מחר":`${DAYS[wday(iso)]} ${dm(iso)}`;
+  const sess=list.map(s=>({key:s.course.key, name:s.course.name||s.title, date:s.date, start:s.start, startMs:startAt(s), endMs:endAt(s),
+    mine:!!s.mine, where:(s.course&&s.course.place)||"", lesson:s.lesson||{}, change:CHANGES[s.date]||"", ref:s}));
+  const cur=C_ORDER.mine.includes(PICK) || C_ORDER.others.includes(PICK) ? PICK : "";   // a kept course that is gone (settings changed) shows "הכול", and comes back with it
+  CB.draw(cur);
+  find.hidden=!!cur || !(libReady() || VAULT_WAIT);   // its place is kept while the key is being tried, so nothing jumps
+  v.innerHTML = cur ? coursePage(cur,now,sess,dls,day) : LIB_Q.trim() && !find.hidden ? findHtml(now) : allPage(now,sess,dls,day);
+}
+document.getElementById("lib-q").addEventListener("input",e=>{ LIB_Q=e.target.value; if (S) renderPrep(nowIL(),sessionsFor(S),deadlinesFor(S)) });
+
+function setPick(k,how){
+  if (k===PICK){ CB.settle(); return }
+  const order=CB.order(), from=order.indexOf(k)>order.indexOf(PICK) ? -18 : 18, bar=document.getElementById("cbar"), v=document.getElementById("c-body");
+  PICK=k; try{ localStorage.setItem(PICKKEY,k) }catch(e){}
+  if (k && LIB_Q){ LIB_Q=""; document.getElementById("lib-q").value="" }
+  if (how!=="back" && HS.ready) try{ history[how==="row"?"pushState":"replaceState"](hsState("prep"),"",location.href) }catch(e){}
+  render(true); studyTab();
+  const top=bar.parentNode.getBoundingClientRect().top+window.scrollY-(parseFloat(getComputedStyle(bar).top)||0);
+  if (window.scrollY>top) window.scrollTo({top:Math.max(0,top),behavior:"instant"});   // the new screen starts right under the bar, and the bar does not move
+  if (how==="row") CB.focus();
+  if (!REDUCED.matches && v.animate) v.animate([{opacity:0,transform:`translate3d(${from}px,0,0)`},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.2,.9,.25,1)"});   // from the side its name stands on
+}
+const CB=(()=>{
+  const bar=document.getElementById("cbar"), lane=bar.firstElementChild, pill=lane.firstElementChild;
+  const names=()=>[...lane.querySelectorAll(".cb-k")], held=()=>lane.querySelector("[aria-checked=true]");
+  function draw(cur){
+    const keys=["",...C_ORDER.mine,...(C_ORDER.others.includes(cur)?[cur]:[])], sign=keys.join(), was=!bar.hidden, now=held();
+    bar.hidden=keys.length<2; if (bar.hidden) return;
+    const fresh=lane.dataset.sign!==sign;
+    if (fresh){
+      lane.dataset.sign=sign; for (const b of names()) b.remove();
+      lane.insertAdjacentHTML("beforeend",keys.map(k=>{ const t=k?shortOf(k):"הכול", full=k?courseNameOf(k):"כל הקורסים"; return `<button type="button" class="cb-k" role="radio" data-c="${esc(k)}" data-t="${esc(t)}"${full&&full!==t?` title="${esc(full)}"`:""}>${esc(t)}</button>` }).join(""));
+    }
+    for (const b of names()){ const on=b.dataset.c===cur; b.setAttribute("aria-checked",on); b.tabIndex=on?0:-1 }
+    if (fresh || !was || now!==held()) settle(fresh || !was);   // the minute refresh leaves a bar that someone scrolled alone
+  }
+  function settle(jump){
+    const b=held(); if (!b || bar.hidden) return;
+    edges(); glide(b.offsetLeft,b.offsetWidth,jump);
+    if (!lane.hasAttribute("data-fit")) lane.scrollTo({left:b.offsetLeft-(lane.clientWidth-b.offsetWidth)/2, behavior:jump||REDUCED.matches?"auto":"smooth"});
+  }
+  function edges(){
+    const room=lane.scrollWidth-lane.clientWidth, gone=Math.abs(lane.scrollLeft), more=room>6;   // right to left: the scroll runs from 0 down
+    lane.toggleAttribute("data-fit",!more); lane.toggleAttribute("data-r",more&&gone>4); lane.toggleAttribute("data-l",more&&gone<room-4);
+  }
+  const at={x:0,w:0,vx:0,vw:0,tx:0,tw:0,id:0,t:0}, K=(2*Math.PI/.36)**2, D=2*.82*Math.sqrt(K);
+  const put=()=>{ pill.style.transform="translateX("+at.x.toFixed(2)+"px)"; pill.style.width=Math.max(0,at.w).toFixed(2)+"px" };
+  function glide(x,w,jump){
+    at.tx=x; at.tw=w;
+    if (jump || REDUCED.matches){ cancelAnimationFrame(at.id); Object.assign(at,{x,w,vx:0,vw:0,id:0}); put(); return }
+    if (!at.id){ at.t=0; at.id=requestAnimationFrame(swing) }
+  }
+  function swing(t){
+    const d=Math.min(.032,at.t&&t>at.t?(t-at.t)/1000:1/60)/4; at.t=t;
+    for (let i=0;i<4;i++){ at.vx+=(K*(at.tx-at.x)-D*at.vx)*d; at.x+=at.vx*d; at.vw+=(K*(at.tw-at.w)-D*at.vw)*d; at.w+=at.vw*d }
+    const rest=Math.abs(at.tx-at.x)+Math.abs(at.tw-at.w)<.2 && Math.abs(at.vx)+Math.abs(at.vw)<4;
+    if (rest) Object.assign(at,{x:at.tx,w:at.tw,vx:0,vw:0});
+    put(); at.id=rest?0:requestAnimationFrame(swing);
+  }
+  lane.addEventListener("click",e=>{ const b=e.target.closest(".cb-k"); if (b) setPick(b.dataset.c) });
+  lane.addEventListener("keydown",e=>{
+    const all=names(), i=all.indexOf(e.target), to={ArrowLeft:i+1,ArrowDown:i+1,ArrowRight:i-1,ArrowUp:i-1,Home:0,End:all.length-1}[e.key];
+    if (i<0 || to===undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault(); const b=all[(to+all.length)%all.length]; b.focus({preventScroll:true}); setPick(b.dataset.c);
+  });
+  lane.addEventListener("scroll",edges,{passive:true});
+  if (window.ResizeObserver) new ResizeObserver(()=>{ if (!at.id) settle(true) }).observe(lane);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if (!at.id) settle(true) });
+  return {draw, settle, order:()=>names().map(b=>b.dataset.c), focus:()=>{ const b=held(); if (b) b.focus({preventScroll:true}) }};
+})();
+
+const H1_NAME={today:"היום ומחר", week:"השבוע", prep:"קורסים", dl:"דדליינים"};
 function paintH1(){
   const now=nowIL(), d=new Date(now.date+"T12:00:00Z"), h=document.getElementById("today-long");
   const html=`<span class="h1-t">${H1_NAME[TAB]||H1_NAME.today}</span><small class="h1-d">יום ${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ב${MONTHS[d.getUTCMonth()]}</small>`;
   if (h.dataset.k!==html){ h.dataset.k=html; h.innerHTML=html }
 }
-const UI_ROOTS="#t-main,#t-dl,#t-strip,#v-week,#v-dl,#v-prep,#v-lib";
+const UI_ROOTS="#t-main,#t-dl,#t-strip,#v-week,#v-dl,#v-prep";
 const attrq = v => String(v).replace(/["\\]/g,"\\$&");
 function detKey(d){ const k=d.dataset.k||d.dataset.pk||d.id; if (!k) return ""; const r=d.closest(UI_ROOTS); return r ? r.id+"/"+k : "" }
 function uiSnapshot(){
@@ -1055,7 +1211,7 @@ function uiSnapshot(){
       focus={root:r.id, sel:"", sum:""};
       if (a.matches("button.row-h")){ const li=a.closest("li[data-uid]"); if (li) focus.sel=`li[data-uid="${attrq(li.dataset.uid)}"]>button.row-h` }
       else if (a.matches("summary")){ focus.sum=detKey(a.parentElement) }
-      else { for (const n of ["data-hw","data-day","data-week","data-tab","data-open-set","data-park-refresh"]) if (a.hasAttribute(n)){ focus.sel=`[${n}="${attrq(a.getAttribute(n))}"]`; break }
+      else { for (const n of ["data-hw","data-day","data-week","data-tab","data-pick","data-open-set","data-park-refresh"]) if (a.hasAttribute(n)){ focus.sel=`[${n}="${attrq(a.getAttribute(n))}"]`; break }
         if (!focus.sel && a.id) focus.sel="#"+CSS.escape(a.id);
         if (!focus.sel && a.hasAttribute("href")) focus.sel=`a[href="${attrq(a.getAttribute("href"))}"]` }
     }
@@ -1094,8 +1250,7 @@ function render(force){
   for (const id of openPark){ const d=id&&document.querySelector(`#${CSS.escape(id)} details.park-mini`); if (d) d.open=true }
   paintParking();
   if (TAB==="dl") renderDl(now,dls); else blank("v-dl");
-  if (TAB==="prep") renderPrep(now,list,dls); else blank("v-prep");
-  renderLibrary(now,false,list);
+  if (TAB==="prep") renderPrep(now,list,dls); else blank("c-body");
   uiRestore(snap);
   const hot=dls.filter(upcoming).length;
   const badge=document.getElementById("dl-badge");
@@ -1103,8 +1258,9 @@ function render(force){
   document.getElementById("tab-dl").setAttribute("aria-label", "דדליינים"+(hot?", "+(hot===1?"דחוף אחד":hot+" דחופים"):""));
 }
 
-const TABS=["today","week","prep","lib","dl","prac"];
+const TABS=["today","week","prep","dl"];   // the tabs of this page; לומדים is a link that stands between them
 function setTab(t,focus){
+  t=tabName(t); if (!TABS.includes(t)) return;
   if (t!==TAB){ SCROLLS[TAB]=window.scrollY; hsTab(t) }
   TAB=t; paintH1();
   for (const k of TABS){
@@ -1115,8 +1271,7 @@ function setTab(t,focus){
   if (focus) document.getElementById("tab-"+t).focus();
   if (t==="prep") prepSeen();
   render(true);   // the view that just opened is built now (the other views are empty)
-  if (t==="lib") renderLibrary(nowIL(), true);
-  if (t==="prac"){ loadPractice(); placePrac() } else document.documentElement.classList.remove("d5focus");
+  studyTab();
   parkOnView();
   window.scrollTo({top:KEEP_SCROLL.has(t) ? (SCROLLS[t]||0) : 0, behavior:"instant"});   // a long tab you come back to keeps its place
   tick();   // a countdown in the view that just appeared is not up to a second old
@@ -1160,7 +1315,8 @@ document.addEventListener("click",e=>{
   const chk=t.closest(".hw-check");
   if (chk){ toggleHw(chk.dataset.hw, false); return }
   const tab=t.closest(".tab");
-  if (tab && tab.tagName==="A") return;   // the practice link is a normal page link
+  if (tab && tab.tagName==="A") return;   // לומדים is a normal link
+  const pk=t.closest("button[data-pick]"); if (pk){ setPick(pk.dataset.pick,"row"); return }
   if (tab){ const k=tab.id.slice(4); if (k===TAB) window.scrollTo({top:0,behavior:REDUCED.matches?"auto":"smooth"}); else setTab(k); return }
   const head=t.closest("button.row-h");
   if (head){
@@ -1175,7 +1331,6 @@ document.addEventListener("click",e=>{
   const go=t.closest("button[data-tab]"); if (go){ setTab(go.dataset.tab); return }
   if (t.closest("[data-open-set]")){ openSetup(); return }
   if (t.closest("[data-park-refresh]")){ fetchParking(); return }
-  if (t.closest("[data-prac-retry]")){ loadPractice(); return }
 });
 (function(){
   const v=document.getElementById("v-week"); let x0=null,y0=0;
@@ -1241,6 +1396,7 @@ function fill(){
   (st.extras||[]).forEach(extraRow);
   document.getElementById("f-link-box").hidden = !!DRIVE_ID;
   const mo=document.getElementById("more-opts"), tg=document.getElementById("opts-toggle");
+  document.getElementById("set-first").hidden = !!S;
   mo.hidden = !S; tg.hidden = !!S; tg.setAttribute("aria-expanded", "false");
   document.getElementById("f-link").value = "";
 }
@@ -1292,8 +1448,7 @@ document.getElementById("set-form").addEventListener("submit",e=>{
     document.getElementById("set-err").textContent = "הקישור לא מזוהה. הדביקו את הקישור מהקבוצה בוואטסאפ, או את קישור תיקיית הדרייב.";
     document.getElementById("f-link").focus(); return;
   }
-  if (pasted && !DRIVE_ID){ DRIVE_ID = pasted; try{ localStorage.setItem(DKEY, pasted) }catch(e){} showDrive(); openVault();
-    const pf = document.querySelector("#v-prac iframe"); if (pf) pf.src = pf.src }
+  if (pasted && !DRIVE_ID){ DRIVE_ID = pasted; try{ localStorage.setItem(DKEY, pasted) }catch(e){} showDrive(); openVault() }
   const first=!S;
   S=st; const kept=store(S); writeAddress(); dlg.close(); render(true);
   toast(kept ? "נשמר" : "לא נשמר במכשיר הזה. ההגדרות יעבדו עד שתסגרו את הדף.");
@@ -1353,7 +1508,7 @@ function leaveSetup(){
 document.getElementById("leave-stay").onclick=()=>document.getElementById("leave").close();
 document.getElementById("leave-go").onclick=()=>{ document.getElementById("leave").close(); dlg.close() };
 const HS={held:0, ign:0, skip:false, ready:false, timer:0, stack:[]};
-const SCROLLS={}, KEEP_SCROLL=new Set(["prep","lib","dl"]);
+const SCROLLS={}, KEEP_SCROLL=new Set(["prep","dl"]);
 const dlgLive = d => d.open && !d._closing;
 function hsSync(){
   HS.timer=0;
@@ -1368,11 +1523,12 @@ function hsSync(){
   }
 }
 function hsLater(){ if (!HS.timer) HS.timer=setTimeout(hsSync,0) }
+const hsState = t => t==="prep" ? {tz:"tab",t,c:PICK} : {tz:"tab",t};   // the entry of קורסים also knows which course it shows
 function hsTab(t){
   if (HS.skip || !HS.ready) return;
   try{
-    if (HS.held>0){ HS.held--; history.replaceState({tz:"tab",t},"",location.href) }   // a sheet that closes because a tab was chosen hands its entry to the tab
-    else history.pushState({tz:"tab",t},"",location.href);
+    if (HS.held>0){ HS.held--; history.replaceState(hsState(t),"",location.href) }   // a sheet that closes because a tab was chosen hands its entry to the tab
+    else history.pushState(hsState(t),"",location.href);
   }catch(e){}
 }
 function closeTopSheet(){
@@ -1386,14 +1542,20 @@ addEventListener("popstate",e=>{
   if (closeTopSheet()){ hsLater(); return }
   const st=e.state;
   if (st && st.tz==="sheet"){ HS.ign++; try{ history.back() }catch(x){ HS.ign=0 } return }   // forward onto a sheet that is gone: step back off it
-  if (st && st.tz==="tab" && TABS.includes(st.t) && st.t!==TAB && !(st.t==="prac" && document.getElementById("tab-prac").hidden)){
-    HS.skip=true; try{ setTab(st.t,false) } finally { HS.skip=false }
+  if (st && st.tz==="tab" && TABS.includes(st.t)){
+    const c=st.t==="prep" && typeof st.c==="string" ? st.c : PICK;
+    if (st.t!==TAB){ PICK=c; HS.skip=true; try{ setTab(st.t,false) } finally { HS.skip=false } }
+    else if (st.t==="prep" && c!==PICK) setPick(c,"back");
   }
 });
 function visible(el){ return !!(el && el.isConnected && el.getClientRects().length) }
+function moreBtn(){
+  const on=b=>visible(b) && getComputedStyle(b).visibility!=="hidden", o=document.getElementById("more")._opener;
+  return on(o) ? o : [...document.querySelectorAll("[data-open-more]")].reverse().find(on) || null;
+}
 function focusBack(d){
   if (HS.stack.some(x=>x!==d && dlgLive(x))) return;   // another sheet is on top
-  const mb=document.getElementById("tab-more");
+  const mb=moreBtn();
   let t=d._opener;
   if (!visible(t) || (t.closest && t.closest("dialog:not([open])"))) t = d._viaMore && visible(mb) ? mb : null;
   if (!t) t=document.getElementById("main");
@@ -1470,7 +1632,7 @@ const STANDALONE = window.navigator.standalone === true || matchMedia("(display-
 const ANDROID_PKG = {"calendar.google.com":"com.google.android.calendar","mail.google.com":"com.google.android.gm","drive.google.com":"com.google.android.apps.docs"};
 function appUrl(href){
   let u; try{ u=new URL(href) }catch(e){ return null }
-  if (u.protocol!=="https:") return null;
+  if (u.protocol!=="https:" || u.href.startsWith(new URL("./", location.href).href)) return null;   // לומדים is part of this site: it opens in this window, also in the home screen app
   if (IOS){
     if (u.host==="calendar.google.com" && u.pathname.includes("/render")) return STANDALONE ? "x-safari-" + href : null;
     if (u.host==="calendar.google.com" || u.host==="mail.google.com" || u.host==="drive.google.com") return null;
@@ -1500,9 +1662,6 @@ document.addEventListener("click", e=>{
   }
 });
 
-document.addEventListener("change",e=>{
-  if (e.target && e.target.id==="pf-sel"){ PREP_FILTER=e.target.value; render(true); const again=document.getElementById("pf-sel"); if (again) again.focus({preventScroll:true}) }
-});
 const SYNC_URL="";
 const SK_KEY="tzofen-home-v1-synckey", SK_MAP="tzofen-home-v1-syncmap", SK_AT="tzofen-home-v1-syncat";
 let syncTimer=null, syncBusy=false, syncState="idle";   // idle | ok | pending
@@ -1593,8 +1752,9 @@ document.addEventListener("keydown",e=>{
   const el=document.activeElement, tag=el&&el.tagName;
   if (tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||document.querySelector("dialog[open]")) return;
   if (e.key==="?"){ e.preventDefault(); openHelp(); return }
-  const KEYTAB={"1":"today","2":"week","3":"prep","4":"dl","5":"lib"};   // practice has no key
+  const KEYTAB={"1":"today","2":"week","3":"prep","4":"dl"};
   if (KEYTAB[e.key] && S){ e.preventDefault(); setTab(KEYTAB[e.key],false) }
+  if (e.key==="5" && S){ e.preventDefault(); setTab("prep",false); setPick(""); document.getElementById("lib-q").focus() }   // 5 was the library: the search over all the files
 });
 const pin=document.getElementById("pin");
 function openPin(){
@@ -1634,6 +1794,9 @@ function openIcs(){
 }
 
 const UPDATES=[
+  {id:"2026-12-23-c", date:"2026-12-23", tab:"קורסים", text:"כל מה שיש על קורס נמצא במקום אחד: השיעור והמבחן הבאים, אתרי לימוד, סיכום לכל שיעור לנייד ולמחשב, חומרים מהכיתה, קישורים רשמיים והקלטות. הספרייה עברה לכאן: בכל קורס יש \"כל הקבצים\", וב\"הכול\" יש חיפוש בכל החומרים."},
+  {id:"2026-12-23-b", date:"2026-12-23", tab:"לומדים", text:"אתר הלימוד שלנו במקום התרגול היומי: שיעור צעד אחר צעד, שאלות עם הסבר ובוחן דמה. ההתראה על התרגול היומי הופסקה, ושאר ההתראות ממשיכות כמו שבחרתם."},
+  {id:"2026-12-23-a", date:"2026-12-23", tab:"עוד", text:"בטלפון, הכפתור עוד עבר לראש הדף, ליד ההגדרות."},
   {id:"2026-12-04-a", date:"2026-12-04", tab:"דדליינים", text:"במבחנים ובבחנים, המבחן הקרוב ביותר מסומן. לבוחן האמצע בביטחון הלאומי יש כפתור לאתר הלימוד: מדריך לימוד, כרטיסים, שאלות תרגול, בוחן דמה ופרקי וידאו."},
   {id:"2026-11-06-f", date:"2026-11-06", tab:"קורסים", text:"בלשונית קורסים רואים לכל קורס את השיעור הבא, ההקלטות, המרצה והבוחן הבא. קורסים בלי נושא עדיין מקופלים לשורה אחת."},
   {id:"2026-11-06-e", date:"2026-11-06", tab:"היום", text:"שיעורים שכבר נגמרו מקופלים לשורה אחת, והשיעור הבא נשאר למעלה. אם שני שיעורים מתקיימים באותה שעה, אפשר לראות את שניהם."},
@@ -1646,8 +1809,9 @@ const NEWSKEY=KEY+"-news";
 function newsSeen(){ try{ return localStorage.getItem(NEWSKEY) }catch(e){ return null } }
 function paintNews(){
   const unseen=!!UPDATES.length && newsSeen()!==UPDATES[0].id;
-  document.getElementById("more-dot").hidden=!unseen; document.getElementById("news-dot").hidden=!unseen;
-  document.getElementById("tab-more").setAttribute("aria-label","עוד: ספרייה, תרגול והגדרות נוספות"+(unseen?", יש עדכון חדש":""));
+  for (const d of document.querySelectorAll("[data-more-dot]")) d.hidden=!unseen;
+  document.getElementById("news-dot").hidden=!unseen;
+  for (const b of document.querySelectorAll("[data-open-more]")) b.setAttribute("aria-label","עוד: הלמדה שלי, יומן, התראות ועזרה"+(unseen?", יש עדכון חדש":""));
 }
 function openNews(){
   document.getElementById("news-list").innerHTML=UPDATES.slice(0,6).map(u=>`<li><p class="news-m"><span class="num">${dm(u.date)}</span> · ${esc(u.tab)}</p><p class="news-t">${esc(u.text)}</p></li>`).join("");
@@ -1685,72 +1849,22 @@ document.addEventListener("toggle",e=>{
   if (d.id==="wk-past") WK_PAST_OPEN=d.open;   // both directions: closed by the person stays closed after the next refresh
 },true);
 parkOnView();
-function placePrac(){
-  const v=document.getElementById("v-prac"), tb=document.querySelector(".tabbar");
-  if (!v || !tb) return;
-  if (getComputedStyle(tb).position==="fixed"){ v.style.removeProperty("--prac-top"); v.style.removeProperty("--prac-bottom"); return }
-  if (getComputedStyle(tb).display==="none") return;   // a session is on: the frame takes the whole screen
-  window.scrollTo({top:0,behavior:"instant"});
-  v.style.setProperty("--prac-top", Math.ceil(tb.getBoundingClientRect().bottom + 10) + "px");
-  v.style.setProperty("--prac-bottom", "env(safe-area-inset-bottom)");
-}
-window.addEventListener("resize", ()=>{ if (TAB==="prac") placePrac() });
-function pracFail(host){
-  const f=host.querySelector("iframe"); if (f) f.remove();
-  if (host.querySelector(".prac-err")) return;
-  host.insertAdjacentHTML("beforeend",`<div class="prac-err" role="status"><p>התרגול לא נטען. בדקו חיבור ונסו שוב</p><button type="button" class="btn primary" data-prac-retry>ניסיון נוסף</button></div>`);
-}
-const PRAC_MAP={"--paper":"--bg","--surface":"--bg-card","--surface2":"--bg-card-2","--line":"--sep-opaque","--line2":"--ctl-edge","--ink":"--label","--ink2":"--label-2","--ink3":"--label-2",
-  "--mark":"--tint-fill","--mark-hover":"--tint-bright","--on-mark":"--on-tint-fill","--mark-soft":"--tint-soft","--mark-ink":"--tint","--hot":"--danger","--hot-soft":"--danger-soft",
-  "--free":"--success","--free-soft":"--success-soft","--bar":"--label-2","--bar-dim":"--sep-opaque","--scrim":"--scrim"};
-function stylePractice(f){
-  try{
-    const d=f.contentDocument; if (!d || !d.head) return;
-    const cs=getComputedStyle(document.documentElement);
-    let css=":root:root:root{color-scheme:"+(cs.colorScheme||"light").split(" ")[0]+";--font:system-ui,-apple-system,\"Segoe UI\",Arial,sans-serif;";
-    for (const [k,v] of Object.entries(PRAC_MAP)){ const val=cs.getPropertyValue(v).trim(); if (val) css+=k+":"+val+";" }
-    css+="}.btn.primary,.btn.primary:hover{background:var(--mark)!important;border-color:var(--mark)!important;color:var(--on-mark)!important}";
-    let st=d.getElementById("tz-theme"); if (!st){ st=d.createElement("style"); st.id="tz-theme"; d.head.appendChild(st) }
-    if (st.textContent!==css) st.textContent=css;
-  }catch(e){}
-}
-function loadPractice(){
-  const host = document.getElementById("v-prac");
-  const have = host.querySelector("iframe");
-  if (have){ stylePractice(have); return }
-  const old=host.querySelector(".prac-err"); if (old) old.remove();
-  const mk=()=>{
-    if (host.querySelector("iframe")) return;
-    const f = document.createElement("iframe"); f.title = "תרגול יומי"; f.src = "practice.html?embed=1"; f.setAttribute("allow", "clipboard-read");
-    let ok=false;
-    f.addEventListener("load", ()=>{ ok=true; stylePractice(f) });
-    f.addEventListener("error", ()=>pracFail(host));
-    setTimeout(()=>{ if (!ok && f.isConnected) pracFail(host) }, 20000);
-    host.appendChild(f);
-  };
-  if (location.protocol==="http:" || location.protocol==="https:"){
-    fetch("practice.html?embed=1",{cache:"no-store"}).then(r=>{ if (!r.ok) pracFail(host); else mk() }, ()=>mk());
-  } else mk();
-}
-window.addEventListener("message", e=>{
-  if (e.origin !== location.origin || !e.data || !e.data.d5) return;
-  if (e.data.d5 === "drive" && validId(e.data.id)) offerDrive(e.data.id);
-  if (e.data.d5 === "focus"){ document.documentElement.classList.toggle("d5focus", !!e.data.on); if (!e.data.on) placePrac() }
-  if (e.data.d5 === "go" && TABS.includes(tabName(e.data.tab))) setTab(tabName(e.data.tab));
-});
 HS.skip = true;
 {
   const t0 = tabName(hashParam("t") || ""); let hs = null; try{ hs = history.state }catch(e){}
-  const t1 = t0 && TABS.includes(t0) ? t0 : hs && hs.tz === "tab" && TABS.includes(hs.t) && !(hs.t === "prac" && document.getElementById("tab-prac").hidden) ? hs.t : "";
-  if (t1) setTab(t1);
+  const t1 = t0 && TABS.includes(t0) ? t0 : hs && hs.tz === "tab" && TABS.includes(hs.t) ? hs.t : "";
+  if (hashParam("t") === "lib") PICK = "";   // the library was a search over all the courses: that is "הכול"
+  if (t0 === "prep" && Object.values(DATA.courses).some(c => c.key === hashParam("c"))){ PICK = hashParam("c"); try{ localStorage.setItem(PICKKEY, PICK) }catch(e){} }   // לומדים leads to the same course
+  if (t1) setTab(t1); else studyTab();
 }
 HS.skip = false;
-try{ history.replaceState({tz:"tab",t:TAB}, "", location.href) }catch(e){}   // the first entry knows which tab it is
+if (!LEAVING) try{ history.replaceState(hsState(TAB), "", location.href) }catch(e){}   // the first entry knows which tab it is
 HS.ready = true;
 if (HS.stack.some(dlgLive)) hsLater();
 if ("serviceWorker" in navigator && (location.protocol==="https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
   navigator.serviceWorker.register("sw.js").catch(()=>{});  // back from the background: fresh day
-if (!S) openSetup();
+if (LEAVING){ /* nothing to ask on a page that is going away */ }
+else if (!S) openSetup();
 else if (!S.biblio){ openSetup(); document.getElementById("set-err").textContent="ההגדרות ששמרתם נפגעו. בחרו שוב את הקבוצה בהדרכה הביבליוגרפית ולחצו על שמירה." }
 if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדרות ששמרתם נפגעו. ענו שוב על השאלות ולחצו על שמירה.";
 ;
@@ -1762,16 +1876,11 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
   var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdx6YR36K56lZRU0dQ-28bUFb7XwZ_qok4PD-xdkXvPrfnY_A/formResponse";
   var FORM_FIELDS = {"id": "entry.1596408415", "sub": "entry.691292505", "hour": "entry.1565611198"};
   var VAPID_PUBLIC = "BJYIG31aSFaCLjsKoyf--dY0Ge0OQTeRcqwmn7S6y4Khx8ubKuNDjyKuid3OCKSrhyv7LpS3sUIESQhkZMY0hYw";
-  var K = { key: "daily5-k", dev: "daily5-dev", hour: "daily5-hour", snooze: "d5n-snooze", prefs: "d5n-prefs", done: "d5n-done" };
+  var K = { key: "daily5-k", dev: "daily5-dev", hour: "daily5-hour", snooze: "d5n-snooze", prefs: "d5n-prefs" };
   var SNOOZE_MS = 7 * 864e5;
-  var TYPES = [["practice", "תרגול יומי (אם עוד לא סיימתם)"], ["deadline", "מטלות ותאריכי הגשה"], ["class", "שיעורים למחרת"], ["updates", "עדכונים: מטלות, מבחנים והקלטות חדשות, וקבצים חדשים בדרייב"]];
-  var TZ = "Asia/Jerusalem";
-  var TITLE = "תרגול יומי - 5 דקות";
+  var TYPES = [["deadline", "מטלות ותאריכי הגשה"], ["class", "שיעורים למחרת"], ["updates", "עדכונים: מטלות, מבחנים והקלטות חדשות, וקבצים חדשים בדרייב"]];
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-  function hh(h) { return pad(h) + ":00"; }
   function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return pad2(b); }).join(""); }
   function pad2(b) { return (b < 16 ? "0" : "") + b.toString(16); }
   function ub64(s) {
@@ -1781,7 +1890,6 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
   var REM_PUBLIC = true;
   function enabled() { return REM_PUBLIC || store("daily5-rem") === "1"; }
   function formReady() { return FORM_URL.indexOf("https://") === 0 && FORM_FIELDS && FORM_FIELDS.id; }
-  function unlocked() { return /^[A-Za-z0-9_-]{43}$/.test(store(K.key) || ""); }
   function deviceId() {
     var d = store(K.dev);
     if (!d) { d = hex(crypto.getRandomValues(new Uint8Array(4))); store(K.dev, d); }
@@ -1808,60 +1916,8 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     return null;
   }
   function savedHour() { var p = readPrefs(), h = +(p ? p.h : store(K.hour)); return h >= 7 && h <= 22 ? h : 20; }
-
-  function practiceUrl() {
-    var base = (typeof location !== "undefined" ? location.href : "https://example.invalid/tzofen/").split("#")[0].split("?")[0];
-    return base.replace(/[^\/]*$/, "") + "practice.html";   /* never carries the personal key */
-  }
-  function firstDay(hour, now) {
-    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (now.getHours() >= hour) d.setDate(d.getDate() + 1);
-    return d;
-  }
-  function stamp(d, h, m) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "T" + pad(h) + pad(m) + "00"; }
-  function googleUrl(hour, now) {
-    var d = firstDay(hour, now || new Date());
-    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(TITLE) +
-      "&dates=" + stamp(d, hour, 0) + "/" + stamp(d, hour, 5) + "&ctz=" + TZ +
-      "&details=" + encodeURIComponent("חמישה כרטיסים, שלוש דקות.\n" + practiceUrl()) + "&recur=RRULE:FREQ=DAILY";
-  }
-  function esc(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
-  function fold(line) {   /* RFC 5545: 75 octets per line, never inside a multi-byte character */
-    var out = [], cur = "", n = 0, max = 75, chars = Array.from(line), i, c, b;
-    for (i = 0; i < chars.length; i++) {
-      c = chars[i].codePointAt(0); b = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-      if (n + b > max) { out.push(cur); cur = " "; n = 1; max = 75; }
-      cur += chars[i]; n += b;
-    }
-    out.push(cur);
-    return out.join("\r\n");
-  }
-  function icsText(hour, now) {
-    now = now || new Date();
-    var d = firstDay(hour, now), u = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-    var lines = [
-      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tzofen//Daily 5//HE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-      "BEGIN:VTIMEZONE", "TZID:" + TZ,
-      "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0300", "TZNAME:IDT", "DTSTART:20130329T020000",
-      "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=FR;BYMONTHDAY=23,24,25,26,27,28,29", "END:DAYLIGHT",
-      "BEGIN:STANDARD", "TZOFFSETFROM:+0300", "TZOFFSETTO:+0200", "TZNAME:IST", "DTSTART:20131027T020000",
-      "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
-      "END:VTIMEZONE",
-      "BEGIN:VEVENT", "UID:daily5-practice@tzofen", "DTSTAMP:" + u, "SEQUENCE:" + Math.floor(now.getTime() / 60000),
-      "DTSTART;TZID=" + TZ + ":" + stamp(d, hour, 0), "DTEND;TZID=" + TZ + ":" + stamp(d, hour, 5),
-      "RRULE:FREQ=DAILY", "SUMMARY:" + esc(TITLE), "DESCRIPTION:" + esc("חמישה כרטיסים, שלוש דקות.\n" + practiceUrl()),
-      "URL:" + practiceUrl(), "TRANSP:TRANSPARENT",
-      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc(TITLE), "TRIGGER:PT0M", "END:VALARM",
-      "END:VEVENT", "END:VCALENDAR"
-    ];
-    return lines.map(fold).join("\r\n") + "\r\n";
-  }
-  function downloadIcs(hour) {
-    var blob = new Blob([icsText(hour)], { type: "text/calendar;charset=utf-8" });
-    var url = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = url; a.download = "daily5.ics"; a.rel = "noopener"; document.body.appendChild(a); a.click();
-    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 4000);
-  }
+  function picked(p) { return TYPES.map(function (t) { return t[0]; }).filter(function (k) { return p.t.indexOf(k) >= 0; }); }
+  function hasChoice() { var p = readPrefs(); return !!p && (!p.t.length || picked(p).length > 0); }
 
   function isIos() {
     var ua = navigator.userAgent || "";
@@ -1875,7 +1931,7 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     if (isIos() && !standalone()) return "ios";
     if (!canPush()) return "unsupported";
     if (Notification.permission === "denied") return "denied";
-    if (Notification.permission === "granted" && readPrefs()) return "on";
+    if (Notification.permission === "granted" && hasChoice()) return "on";
     return "setup";
   }
   function snoozed() { return +(store(K.snooze) || 0) > Date.now(); }
@@ -1900,7 +1956,7 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
       var j = sub.toJSON(); j.prefs = { t: types, h: hour };
       return rowId().then(function (id) { return post(id, JSON.stringify(j), String(hour)); });
     }).then(function () {
-      store(K.hour, String(hour)); store(K.prefs, JSON.stringify({ t: types, h: hour, ts: Date.now() }));
+      store(K.prefs, JSON.stringify({ t: types, h: hour, ts: Date.now() }));
     });
   }
   function disable() {
@@ -1912,15 +1968,8 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
       }
     }).then(function () { store(K.prefs, JSON.stringify({ t: [], h: hour, ts: Date.now() })); });
   }
-  function done() {
-    try {
-      var p = readPrefs(), d = ymd(new Date());
-      if (!formReady() || !p || p.t.indexOf("practice") < 0 || store(K.done) === d) return Promise.resolve();
-      return rowId().then(function (id) { return post(id, "", "done:" + d); }).then(function () { store(K.done, d); }).catch(function () {});
-    } catch (e) { return Promise.resolve(); }
-  }
 
-  var mounted = [], uid = 0;
+  var mounted = [];
   function el(tag, cls, text) {
     var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text;
     if (cls === "d5n-t" && tag === "p") { e.setAttribute("role", "heading"); e.setAttribute("aria-level", "2"); }
@@ -1945,13 +1994,11 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     ".d5n-b[disabled]{opacity:.55;cursor:default}",
     ".d5n-link{background:none;border:0;padding:0 2px;min-height:44px;color:var(--n-ink2);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:.875rem;cursor:pointer;align-self:flex-start}",
     ".d5n-lbl{font-size:.8125rem;font-weight:500;color:var(--n-ink3)}",
-    ".d5n select{font:inherit;color:var(--n-ink);background:var(--n-surface);border:1px solid var(--n-line2);border-radius:10px;min-height:48px;padding:0 12px;width:100%}",
     ".d5n fieldset{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:6px;min-width:0}.d5n legend{padding:0;margin-bottom:6px}",
     ".d5n-chk-list{border:1px solid var(--n-line2);border-radius:10px;overflow:hidden;background:var(--n-surface)}",
     ".d5n-chk{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;cursor:pointer;font-size:1rem}.d5n-chk+.d5n-chk{border-top:1px solid var(--n-line)}",
     ".d5n-chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--tint-fill,var(--n-ink))}",
     ".d5n-msg{margin:0;font-size:.875rem;line-height:1.4;min-height:1.4em;color:var(--n-ink2)}.d5n-msg:empty{display:none}.d5n-msg.ok{color:var(--n-free)}.d5n-msg.bad{color:var(--n-hot)}",
-    ".d5n-cal{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--n-line);padding-top:12px}",
     ".d5n :focus-visible{outline:2px solid var(--n-ink);outline-offset:2px}",
     "dialog.d5n-dlg{border:0;padding:0;margin:auto 0 0;width:100%;max-width:100%;max-height:92vh;max-height:92dvh;overflow:auto;background:var(--n-surface,#fff);color:var(--n-ink,#17181a);border-radius:var(--r-sheet,22px) var(--r-sheet,22px) 0 0;box-sizing:border-box}",
     "dialog.d5n-dlg::backdrop{background:var(--scrim,rgba(23,22,18,.28))}",
@@ -1962,58 +2009,25 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     "@media (prefers-reduced-motion:reduce){.d5n-b{transition:none}}"
   ].join("");
 
-  function hourSelect(value, onChange) {
-    var s = el("select"); s.id = "d5n-h" + (++uid);
-    for (var h = 7; h <= 22; h++) { var o = el("option", "", hh(h)); o.value = h; s.appendChild(o); }
-    s.value = String(value);
-    if (onChange) s.addEventListener("change", onChange);
-    return s;
-  }
-
-  function calendarBlock(getHour, ownSelect) {
-    var wrap = el("div", "d5n-cal"), sel = null, g;
-    wrap.appendChild(el("p", "d5n-lbl", "הוספה ליומן"));
-    wrap.appendChild(el("p", "d5n-p", "אירוע יומי של 5 דקות, אפשר גם בלי התראות מהדף."));
-    if (ownSelect) {
-      var l = el("label", "d5n-lbl", "באיזו שעה?"); sel = hourSelect(savedHour(), upd); l.htmlFor = sel.id;
-      wrap.appendChild(l); wrap.appendChild(sel); getHour = function () { return +sel.value; };
-    }
-    var row = el("div", "d5n-row");
-    g = el("a", "d5n-b", "יומן גוגל"); g.target = "_blank"; g.rel = "noopener";
-    row.appendChild(g);
-    row.appendChild(btn("קובץ ליומן (אייפון ואחרים)", "", function () { downloadIcs(getHour()); }));
-    wrap.appendChild(row);
-    function upd() { g.href = googleUrl(getHour()); }
-    upd();
-    wrap._upd = upd;
-    return wrap;
-  }
-
   function formBlock(m, st) {
     var wrap = el("div", "d5n-panel"), p = readPrefs(), on = st === "on";
-    var allowed = TYPES.filter(function (t) { return t[0] !== "practice" || unlocked(); });
-    var chosen = p ? p.t : allowed.map(function (t) { return t[0]; });
+    var chosen = hasChoice() ? picked(p) : TYPES.map(function (t) { return t[0]; });
     var msg = el("p", "d5n-msg"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
-    var cal = null;
-    if (on) {
-      wrap.appendChild(el("p", "d5n-p", p.t.length ? "ההתראות פועלות, כל יום ב-" + hh(p.h) + "." : "ההתראות כבויות."));
-    }
-    var lh = el("label", "d5n-lbl", "באיזו שעה?"), sel = hourSelect(savedHour(), function () { if (cal) cal._upd(); });
-    lh.htmlFor = sel.id; wrap.appendChild(lh); wrap.appendChild(sel);
+    if (on) wrap.appendChild(el("p", "d5n-p", chosen.length ? "ההתראות פועלות." : "ההתראות כבויות."));
     var fs = el("fieldset"), lg = el("legend", "d5n-lbl", "מה להזכיר"), list = el("div", "d5n-chk-list"), boxes = [];
     fs.appendChild(lg);
-    allowed.forEach(function (t) {
+    TYPES.forEach(function (t) {
       var lab = el("label", "d5n-chk"), cb = el("input"); cb.type = "checkbox"; cb.value = t[0]; cb.checked = chosen.indexOf(t[0]) >= 0;
       boxes.push(cb); lab.appendChild(cb); lab.appendChild(el("span", "", t[1])); list.appendChild(lab);
     });
     fs.appendChild(list); wrap.appendChild(fs);
     function say(t, k) { msg.textContent = t || ""; msg.className = "d5n-msg" + (k ? " " + k : ""); }
     var go = btn(on ? "שמירה" : "הפעלת התראות", "pri", function () {
-      var types = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; }), hour = +sel.value;
+      var types = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
       if (!types.length) { say("בחרו לפחות סוג אחד של התראה.", "bad"); return; }
       go.disabled = true; say("רגע...");
-      enable(hour, types).then(function () {
-        m.ui.msg = ["נשמר. ההתראות יגיעו בשעה " + hh(hour) + ".", "ok"]; m.ui.phase = "done"; refresh();
+      enable(savedHour(), types).then(function () {
+        m.ui.msg = ["נשמר. ההתראות פועלות.", "ok"]; m.ui.phase = "done"; refresh();
       }).catch(function (e) {
         var perm = e && e.message === "perm";
         if (perm && state() === "denied") { refresh(); return; }
@@ -2024,7 +2038,7 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     var row = el("div", "d5n-row"); row.appendChild(go);
     if (m.kind === "card") row.appendChild(btn("לא עכשיו", "", function () { snooze(m); }));
     wrap.appendChild(row);
-    if (on && p.t.length) {
+    if (on && chosen.length) {
       var off = el("button", "d5n-link", "כיבוי ההתראות"); off.type = "button";
       off.addEventListener("click", function () {
         off.disabled = true; say("רגע...");
@@ -2034,7 +2048,6 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     }
     wrap.appendChild(msg);
     if (m.ui.msg) { say(m.ui.msg[0], m.ui.msg[1]); m.ui.msg = null; }
-    if (unlocked()) { cal = calendarBlock(function () { return +sel.value; }, false); wrap.appendChild(cal); }
     return wrap;
   }
 
@@ -2059,9 +2072,6 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
       if (!ui.timer) ui.timer = setTimeout(function () { ui.timer = null; if (ui.phase === "done") { ui.phase = "closed"; ui.msg = null; refresh(); } }, 8000);
       return;
     }
-    if (m.kind === "section") box.appendChild(el("p", "d5n-t", "התראה יומית"));
-    if (m.kind === "section" && st === "setup") box.appendChild(el("p", "d5n-p", "הודעה קצרה בשעה שתבחרו, ורק אם עוד לא סיימתם."));
-
     if (m.kind === "card" && ui.phase !== "form") {
       if (st === "denied") {
         box.classList.add("d5n-slim");
@@ -2083,21 +2093,14 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     }
     if (m.kind === "card") box.appendChild(el("p", "d5n-t", "התראות"));
 
-    if (st === "unsupported") {
-      box.appendChild(el("p", "d5n-p", "הדפדפן הזה לא תומך בהתראות. אפשר להוסיף אירוע יומי ליומן."));
-      if (unlocked()) box.appendChild(calendarBlock(null, true));
-    } else if (st === "ios") {
-      box.appendChild(el("p", "d5n-p", m.kind === "section"
-        ? "באייפון אין התראות מהדף. אפשר להוסיף אירוע יומי ליומן."
-        : "באייפון אין התראות מהדף. אפשר לקבל תזכורות ביומן: עוד > הוספת השיעורים ליומן."));
-      if (unlocked()) box.appendChild(calendarBlock(null, true));
+    if (st === "unsupported" || st === "ios") {
+      box.appendChild(el("p", "d5n-p", (st === "ios" ? "באייפון אין התראות מהדף." : "הדפדפן הזה לא תומך בהתראות.") + " אפשר לקבל תזכורות ביומן: עוד > הוספת השיעורים ליומן."));
     } else if (st === "denied") {
       box.appendChild(el("p", "d5n-p", "ההתראות חסומות לדף הזה. כדי להפעיל: הגדרות הטלפון, התראות, היום ומחר, ולאפשר התראות. אחר כך חוזרים לכאן."));
-      if (unlocked()) box.appendChild(calendarBlock(null, true));
     } else {
       box.appendChild(formBlock(m, st));
     }
-    if (ui.focus) { ui.focus = false; var f = box.querySelector("select,button,a"); if (f) f.focus({ preventScroll: false }); }
+    if (ui.focus) { ui.focus = false; var f = box.querySelector("input,button"); if (f) f.focus({ preventScroll: false }); }
   }
 
   function refresh() {
@@ -2117,11 +2120,11 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     var slot = document.getElementById("more-d5n-li");
     if (!slot || !document.querySelector("[data-d5n=card]")) return;
     var st = state();
-    var line = st === "denied" ? "חסום בהגדרות הטלפון" : st === "ios" ? "לא זמין באייפון, אפשר ליומן" : st === "on" ? "פועל" : "התראות על שיעורים והגשות";
+    var line = st === "denied" ? "חסום בהגדרות הטלפון" : st === "ios" ? "לא זמין באייפון, אפשר ליומן" : st === "on" ? (picked(readPrefs()).length ? "פועל" : "כבוי") : "התראות על שיעורים והגשות";
     var have = document.getElementById("foot-notify");
     if (have) { var hs = have.querySelector(".more-sub"); if (hs) hs.textContent = line; return; }
     if (st === "off") return;
-    if (st === "unsupported" && !unlocked()) return;
+    if (st === "unsupported") return;
     var b = el("button", "more-row"), s = el("span", "", "התראות"), sub = el("small", "more-sub", line);
     b.type = "button"; b.id = "foot-notify"; s.appendChild(sub); b.appendChild(s);
     var go = document.createElementNS("http://www.w3.org/2000/svg", "svg"), use = document.createElementNS("http://www.w3.org/2000/svg", "use");
@@ -2144,8 +2147,7 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     t.focus();
   }
 
-  var api = { mount: mount, refresh: refresh, done: done, open: function () { if (typeof document !== "undefined") openPanel(); },
-    state: state, _ics: icsText, _google: googleUrl, _fold: fold };
+  var api = { mount: mount, refresh: refresh, open: function () { if (typeof document !== "undefined") openPanel(); }, state: state };
   G.D5Notify = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 
@@ -2284,11 +2286,8 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
   }
   var clamp = function(v, a, b){ return Math.max(a, Math.min(b, v)) };
 
-  var tabbar = document.querySelector(".tabbar"), more = document.getElementById("tab-more"), pill = tabbar.querySelector(".pill");
-  function selTab(){
-    if (TAB === "lib" || TAB === "prac") return more;
-    return document.getElementById("tab-" + TAB);
-  }
+  var tabbar = document.querySelector(".tabbar"), pill = tabbar.querySelector(".pill");
+  function selTab(){ return document.getElementById("tab-" + TAB) }
   function place(instant){
     if (WIDE.matches || !pill) return;
     var t = selTab(); if (!t) return;
@@ -2299,22 +2298,20 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     tabbar.style.setProperty("--pw", r.width + "px");
     if (instant){ void pill.offsetWidth; pill.style.transition = "" }
   }
-  function syncMore(){   /* More is a button, not a tab: it says "current" while Library or Practice is showing */
-    if (TAB === "lib" || TAB === "prac") more.setAttribute("aria-current", "true"); else more.removeAttribute("aria-current");
-  }
 
-  var ORDER = ["today", "week", "prep", "lib", "dl", "prac"], ghost = null;
+  var ORDER = ["today", "week", "prep", "dl"], ghost = null;
   var orig = window.setTab;
   function dropGhost(){ if (ghost){ ghost.remove(); ghost = null } }
   window.setTab = function(t, focus){
     var from = TAB;
-    if (t === from) return orig(t, focus);
+    t = tabName(t);   /* an old name (lib) is a tab of today */
+    if (t === from || ORDER.indexOf(t) < 0) return orig(t, focus);
     var vOld = document.getElementById("v-" + from), vNew = document.getElementById("v-" + t);
     var carry = null, oldOp = 1, cs;
     if (ghost && ghost._src === t){ cs = getComputedStyle(ghost); carry = {op: parseFloat(cs.opacity), tx: new DOMMatrixReadOnly(cs.transform === "none" ? undefined : cs.transform).m41}; if (isNaN(carry.op)) carry = null }
     if (vOld && !vOld.hidden){ oldOp = parseFloat(getComputedStyle(vOld).opacity); if (isNaN(oldOp)) oldOp = 1 }
     dropGhost();
-    var canSlide = vOld && !vOld.hidden && from !== "prac" && t !== "prac";
+    var canSlide = vOld && !vOld.hidden;
     var dir = ORDER.indexOf(t) > ORDER.indexOf(from) ? -1 : 1, g = null;
     if (canSlide && !RM.matches){
       var r = vOld.getBoundingClientRect();
@@ -2326,7 +2323,7 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
       document.body.appendChild(g); ghost = g;
     }
     orig(t, focus);
-    syncMore(); place(false); document.documentElement.dataset.tab = TAB;
+    place(false); document.documentElement.dataset.tab = TAB;
     var tab = selTab();
     if (RM.matches){
       vNew.animate([{opacity: 0}, {opacity: 1}], {duration: 160, easing: "linear"});
@@ -2340,39 +2337,37 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
       if (tab && tab.firstElementChild){ var ic = tab.querySelector(".ic"); if (ic) anim(ic, SB, function(p){ return {transform: "scale(" + (.78 + .22 * p).toFixed(3) + ")"} }) }
     }
   };
-  syncMore(); place(true); document.documentElement.dataset.tab = TAB;
+  place(true); document.documentElement.dataset.tab = TAB;
   addEventListener("resize", function(){ place(true) });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ place(true) });
 
   tabbar.addEventListener("keydown", function(e){
-    if (WIDE.matches || !e.target.closest || !e.target.closest(".tablist")) return;
+    if (WIDE.matches || !e.target.closest || !e.target.closest("[role=tab]")) return;
     var step = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0, hm = e.key === "Home", en = e.key === "End";
     if (!step && !hm && !en) return;
-    var list = Array.prototype.filter.call(tabbar.querySelectorAll(".tablist .tab"), function(t){ return t.offsetParent !== null });
+    var list = Array.prototype.filter.call(tabbar.querySelectorAll("[role=tab]"), function(t){ return t.offsetParent !== null });
     var cur = list.indexOf(document.activeElement); if (cur < 0) cur = 0;
     var next = hm ? 0 : en ? list.length - 1 : (cur + step + list.length) % list.length, t = list[next];
     e.preventDefault(); e.stopImmediatePropagation();
     setTab(t.id.slice(4), true);
   }, true);
 
-  var md = document.getElementById("more");
-  more.addEventListener("click", function(e){
-    e.stopPropagation();
-    var pr = document.getElementById("tab-prac"), row = md.querySelector('[data-go="prac"]');
-    if (row) row.parentNode.hidden = pr.hidden;
-    var ls = document.getElementById("more-lib-sub");   /* the library only opens with the group link: say so before the tap */
-    if (ls) ls.textContent = (typeof DRIVE_ID !== "undefined" && DRIVE_ID && typeof VAULT_OK !== "undefined" && VAULT_OK) ? "כל החומרים בדרייב, לפי קורס" : "נפתחת מהקישור של הקבוצה";
-    if (typeof paintMoreOffer === "function") paintMoreOffer();
-    md.showModal();
+  var md = document.getElementById("more"), mores = document.querySelectorAll("[data-open-more]");
+  function expanded(on){ mores.forEach(function(b){ b.setAttribute("aria-expanded", on ? "true" : "false") }) }
+  mores.forEach(function(b){
+    b.addEventListener("click", function(e){
+      e.stopPropagation();
+      if (typeof paintMoreOffer === "function") paintMoreOffer();
+      md.showModal(); expanded(true);
+    });
   });
   md.addEventListener("click", function(e){
     if (e.target === md){ md.close(); return }
-    var b = e.target.closest("[data-go],[data-act]"); if (!b) return;
+    var b = e.target.closest("[data-act]"); if (!b) return;
     md.close(); window.__fromMore = !!b.dataset.act;
-    if (b.dataset.go) setTab(b.dataset.go); else if (b.dataset.act && typeof ACT !== "undefined" && ACT[b.dataset.act]) ACT[b.dataset.act]();
+    if (typeof ACT !== "undefined" && ACT[b.dataset.act]) ACT[b.dataset.act]();
   });
-  md.addEventListener("close", function(){ more.setAttribute("aria-expanded", "false") });
-  more.addEventListener("click", function(){ more.setAttribute("aria-expanded", "true") });
+  md.addEventListener("close", function(){ expanded(false) });
 
   var h1 = document.getElementById("today-long"), tb = document.getElementById("topbar"), q = false;
   function upd(){
@@ -2412,8 +2407,8 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
   }
   function feedback(ms){ buzz(ms); tick() }
 
-  var ROW = ".row-h,.lib-r,.lib-c>summary,details>summary,.quick a,.more-row,.opts.list label,.checks label,.el label,.prac,a.alert,.day,.tcard>summary";
-  var BTN = ".btn,.d5n-b,.d5n-link,.icon-btn,.hw-check,.tab,.opts:not(.list) label,.linkbtn,.lib-alt,.tf-clear,.toast .undo";
+  var ROW = ".row-h,.lib-r,.lib-c>summary,details>summary,.quick a,.more-row,.opts.list label,.checks label,.el label,.hub-r,a.alert,.day,.tcard>summary";
+  var BTN = ".btn,.d5n-b,.d5n-link,.icon-btn,.hw-check,.tab,.cb-k,.opts:not(.list) label,.linkbtn,.lib-alt,.tf-clear,.toast .undo";
   var LNK = ".dl-title a,.ci-tx a,.quiet a,.help-a a,p.hint a,.faq a,a[href^='mailto:'],.foot a,.lect a,.fb,.recs a,.park-off a";
   var ALL = ROW + "," + BTN + "," + LNK;
   var press = null, SLOP = 10;
@@ -2451,7 +2446,7 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
     if (list){ list.classList.add("anim"); clearTimeout(list._a); list._a = setTimeout(function(){ list.classList.remove("anim") }, 800) }
   }, true);
   doc.addEventListener("click", function(e){
-    var t = e.target.closest && e.target.closest(".tab,.hw-check,.more-row");
+    var t = e.target.closest && e.target.closest(".tab,.hw-check,.more-row,.cb-k");
     if (t) feedback(t.classList.contains("hw-check") ? 12 : 6);
   }, true);
 
@@ -2531,7 +2526,7 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
 (function(){
   "use strict";
   var RM = matchMedia("(prefers-reduced-motion: reduce)"), WIDE = matchMedia("(min-width:900px)");
-  var SWIPE = ["today", "week", "prep", "dl"];   /* the tabs a phone shows; Library and Practice live under More */
+  var SWIPE = ["today", "week", "prep", "dl"];   /* a flick stays inside this page: it never opens לומדים */
   var prev = window.setTab;
   function stagger(v){
     if (!v || RM.matches) return;
@@ -2564,7 +2559,7 @@ if (S_DAMAGED && !S) document.getElementById("set-err").textContent="ההגדר�
   var doc = document;   /* the whole page, not just #main: a short tab leaves empty screen below its content */
   doc.addEventListener("touchstart", function(e){
     live = false;
-    if (WIDE.matches || e.touches.length !== 1 || doc.querySelector("dialog[open]") || !e.target.closest || e.target.closest(".tabbar,.topbar,header.top,dialog,#v-prac,.toast") || scrollsSideways(e.target)) return;
+    if (WIDE.matches || e.touches.length !== 1 || doc.querySelector("dialog[open]") || !e.target.closest || e.target.closest(".tabbar,.topbar,header.top,dialog,.toast") || scrollsSideways(e.target)) return;
     sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); live = true;
   }, {passive: true});
   doc.addEventListener("touchend", function(e){

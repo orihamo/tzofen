@@ -1,10 +1,10 @@
-/* היום ומחר - offline copy and Daily 5 push. Stamped by build.py --stage: build id, mode and asset list.
+/* היום ומחר - offline copy and web push. Stamped by build.py --stage: build id, mode and asset list.
    Modes: "normal"      page network first (3 s), last good copy when offline, refreshed in the background
           "passthrough" emergency: no caching at all, push still works, old caches deleted
           "kill"        last resort: deletes caches, unregisters itself (this also drops push subscriptions) */
-const BUILD = "1c5aa6ff";
+const BUILD = "6417d7e7";
 const MODE = "normal";
-const ASSETS = ["a/app.2b64ce45.js", "a/app.5ee27f73.css", "a/outfit-latin.8c9aecb0.woff2", "a/varela-hebrew.80c8f2db.woff2"];               // hashed files under a/, immutable: cache first
+const ASSETS = ["a/app.b5d42032.css", "a/app.e426e06c.js", "a/outfit-latin.8c9aecb0.woff2", "a/varela-hebrew.80c8f2db.woff2"];               // hashed files under a/, immutable: cache first
 const V = "tzofen-" + BUILD;             // page copies, one cache per build
 const A = "tzofen-assets";               // hashed assets, kept across builds, pruned to the current list
 const NET_MS = 3000;
@@ -36,7 +36,7 @@ self.addEventListener("activate", function (e) {
       return wipe().then(function () { return self.clients.claim(); });
     }
     return caches.keys().then(function (ks) {
-      return Promise.all(ks.map(function (k) { return (k === V || k === A) ? null : caches.delete(k); }));
+      return Promise.all(ks.map(function (k) { return (k === V || k === A || k.indexOf("tzofen-study") === 0) ? null : caches.delete(k);   /* the study site keeps its own */ }));
     }).then(function () {
       return caches.open(A);
     }).then(function (c) {
@@ -80,7 +80,7 @@ self.addEventListener("fetch", function (e) {
   if (u.pathname.slice(-6) === "/sw.js") return;
   var page = r.mode === "navigate";
   var hashed = /\/a\/[^/]+\.(css|js|woff2)$/.test(u.pathname);
-  var soft = /\.(ics|png|webmanifest|json)$/.test(u.pathname);
+  var soft = /\.(ics|png|webp|webmanifest|json)$/.test(u.pathname);
   if (page === false && hashed === false && soft === false) return;
 
   if (hashed) {                                                  // content-hashed name: the bytes never change
@@ -97,7 +97,7 @@ self.addEventListener("fetch", function (e) {
   }
 
   var key = keyOf(u);
-  if (soft && page === false) {                                  // calendar feeds, icons, manifest: cached copy now, fresh one for next time
+  if (soft && page === false) {                                  // calendar feeds, icons, pictures, manifest: cached copy now, fresh one for next time
     e.respondWith(caches.open(V).then(function (c) {
       return c.match(key).then(function (hit) {
         var net = fetch(r).then(function (res) {
@@ -126,22 +126,24 @@ self.addEventListener("fetch", function (e) {
   }));
 });
 
-/* Daily 5 reminders: the PC sends a web push; every push must show a notification or Safari drops the subscription */
+/* Reminders: the PC sends a web push; every push must show a notification or Safari drops the subscription */
 self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = {}; }
   e.waitUntil(self.registration.showNotification(d.title || "היום ומחר", {
-    body: d.body || "חמש שאלות, שלוש דקות.", icon: "icon4-192.png", badge: "icon4-192.png", lang: "he", dir: "rtl",
-    tag: "daily5", data: { url: d.url || "./?t=prac" } }));
+    body: d.body || "יש משהו חדש בדף.", icon: "icon4-192.png", badge: "icon4-192.png", lang: "he", dir: "rtl",
+    tag: "daily5", data: { url: d.url || "./" } }));
 });
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
-  var raw = (e.notification.data && e.notification.data.url) || "./?t=prac";
+  var raw = (e.notification.data && e.notification.data.url) || "./";
   var to = new URL("./", self.registration.scope);
   try {
     var want = new URL(raw, self.registration.scope);
     /* a push payload may carry any address: only this site is ever opened */
     if (want.origin === location.origin && want.href.indexOf(self.registration.scope) === 0) to = want;
+    /* a practice reminder that was still on the phone: the study site took its place */
+    if (to.searchParams.get("t") === "prac") to = new URL("study/?from=today", self.registration.scope);
   } catch (err) {}
   var href = to.href;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
