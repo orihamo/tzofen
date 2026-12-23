@@ -2722,7 +2722,7 @@ function ws(fn, params, key){
 
 function parseLink(txt, pp){
   var m = String(txt || "").match(/token=([A-Za-z0-9+\/=_-]+)/), parts;
-  if (!m) return { ok: false, reason: "badlink" };
+  if (!m) return { ok: false, reason: /\/admin\/tool\/mobile\/launch\.php/.test(txt) ? "pageurl" : "badlink" };
   var b = m[1].replace(/-/g, "+").replace(/_/g, "/");
   try { parts = atob(b).split(":::"); } catch (e) { return { ok: false, reason: "badlink" }; }
   if (parts.length < 2 || !parts[1]) return { ok: false, reason: "badlink" };
@@ -2884,6 +2884,7 @@ const T = {
   news: "חדש מאז הפעם הקודמת", newsNone: "אין חדש מאז הפעם הקודמת",
   who: "החשבון המחובר: ", off: "ניתוק", offYes: "כן, לנתק", cancel: "ביטול", offDone: "הלמדה נותקה",
   joining: "הקישור נבדק...", ok: "הלמדה מחוברת", badlink: "זה לא קישור של למדה. מעתיקים את הקישור שמופיע אחרי הכניסה ומדביקים אותו שלם.",
+  pageurl: "זו הכתובת של הדף בלמדה, לא הקישור שבתוכו. חוזרים לדף, ועל הקישור שמתחיל ב\"הקליקו כאן אם\" עושים קליק ימני (בטלפון לחיצה ארוכה) ובוחרים העתקת קישור.",
   badsig: "הקישור שייך לפתיחה אחרת של למדה. לוחצים שוב על פתיחת למדה ומעתיקים את הקישור החדש.", invalidtoken: "למדה לא קיבלה את המפתח. מנסים שוב מההתחלה.",
   network: "אין חיבור ללמדה כרגע. מנסים שוב בעוד רגע.", captcha: "למדה ביקשה בדיקה בדפדפן. פותחים את למדה, עוברים אותה ומנסים שוב.", empty: "מדביקים קודם את הקישור.",
   pasteFail: "אי אפשר לקרוא מהלוח כאן. מדביקים בתיבה.", calGet: "קבלת קישור ליומן", calFail: "לא הצלחנו לקבל את הקישור ליומן כרגע.", calIos: "הוספה ליומן באייפון", copy: "העתקה", copied: "הועתק", copyFail: "סמנו והעתיקו"
