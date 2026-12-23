@@ -269,6 +269,7 @@ async function send(job){
     if (!still()) return;
     job.on=false; job.item=item; sset("tzup-name",job.q.name); JOB=null;
     put(item); done(job);
+    if (window.Use) window.Use.mark("upload");   // the count of use (use.js): that something was added, not what
   }catch(e){
     if (!still()) return;
     job.on=false; job.err=e.code ? e : no("server"); paintSend();

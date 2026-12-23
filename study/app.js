@@ -324,8 +324,15 @@
       inp.addEventListener("change", () => { S.size = i; save(); applyLook(); for (const x of l.parentNode.children) x.classList.toggle("on", x === l); }); return l; };
     const dark = h("input", { type: "checkbox", role: "switch" }); dark.checked = S.dark; dark.addEventListener("change", () => { S.dark = dark.checked; save(); applyLook(); });
     openSheet("תצוגה", h("div", { class: "stack-s" }, h("div", { role: "radiogroup", "aria-labelledby": "size-t", class: "stack-s" }, h("p", { class: "label", id: "size-t" }, "גודל טקסט"), h("div", { class: "seg" }, ["רגיל", "גדול", "גדול מאוד"].map(pick))),
-      h("label", { class: "switch" }, "מצב כהה", dark)), btn("סגירה", () => closeSheet()));
+      h("label", { class: "switch" }, "מצב כהה", dark), countRow()), btn("סגירה", () => closeSheet()));
   });
+  /* the count of use (use.js): one line that says what it is, and its switch. A build without an address has no use.js and no line */
+  function countRow() {
+    if (!window.Use) return null;
+    const box = h("input", { type: "checkbox", role: "switch" }), note = h("p", { class: "sub" }, "האתר סופר כמה מכשירים משתמשים בו ובמה, בלי שמות.");
+    window.Use.wire(box, note);
+    return h("div", { class: "stack-s" }, h("label", { class: "switch" }, "ספירה בלי שמות", box), note);
+  }
 
   /* ---------- today ---------- */
   function counts(refs) { const c = [0, 0, 0, 0]; for (const r of refs) c[Math.min(3, box(r))]++; return c; }
