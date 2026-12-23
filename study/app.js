@@ -34,7 +34,7 @@
       if (!r.k) {
         const hold = Math.max(from, next && next.t.length <= 26 ? /(?:[א-ת]+-)?["(]*$/.exec(r.t).index : r.t.length);
         /* "ב-5%" does not break after its hyphen */
-        r.t.slice(from, hold).split(/([א-ת]{1,4}-\d[\d.,:]*%?)/).forEach((t, k) => { if (t) f.append(k % 2 ? h("span", { class: "nb" }, t) : t); });
+        r.t.slice(from, hold).split(/([א-ת]{1,4}-\d[\d.,:]*%?[)".,:;?]*)/).forEach((t, k) => { if (t) f.append(k % 2 ? h("span", { class: "nb" }, t) : t); });
         r.hold = r.t.slice(hold); from = 0;
         return;
       }
@@ -254,7 +254,7 @@
     if (route.hash) scrolls[route.hash] = scrollY;
     if (route.name && route.hash !== location.hash) came = route.name;
     route = parse();
-    if ((S.pick || asked) && route.arg && S.pick !== route.arg && PICKS.includes(route.name) && rowsOf(route.arg).length) { S.pick = route.arg; save(); }   // a link to another course moves the bar with it
+    if ((S.pick || asked || route.name === "home") && route.arg && S.pick !== route.arg && PICKS.includes(route.name) && rowsOf(route.arg).length) { S.pick = route.arg; save(); }   // a link to another course moves the bar with it
     asked = false;
     chrome(); tools.replaceChildren();
     const slow = setTimeout(() => { if (mine === turn) paint(h("div", { class: "wait", role: "status" }, h("p", {}, "טוענים")), true); }, 180);
@@ -526,7 +526,10 @@
       for (let i = 0; i < left.length; i++) { const at = Core.term(t, left[i][0]) || Core.term(t, left[i][1]); if (at) { here.push({ ...at, w: left[i] }); left.splice(i--, 1); } }
       here.sort((a, b) => a.from - b.from);
       const line = h(item, {}); let done = 0;
-      for (const m of here) if (m.from >= done) { line.append(rich(t.slice(done, m.from)), h("b", {}, rich(t.slice(m.from, m.to)))); done = m.to; }
+      for (const m of here) if (m.from >= done) {          // brackets and a full stop go into the bold with the term, so a line never ends with a lonely bracket
+        const from = m.from - /(?:[א-ת]+-)?["(]*$/.exec(t.slice(done, m.from))[0].length, to = m.to + /^[)".,:;?]*/.exec(t.slice(m.to))[0].length;
+        line.append(rich(t.slice(done, from)), h("b", {}, rich(t.slice(from, to)))); done = to;
+      }
       line.append(rich(t.slice(done)));
       const under = here.map(m => term(m.w));
       if (item === "li") add(box0, [add(line, under)]); else add(box0, [line, under]);
