@@ -71,6 +71,6 @@ const Gate = (() => {
     fromLink = id || fromLink;
     return !!text.trim() && (id ? byClass(id) : byPassword(text));
   }
-  const lesson = async file => unlock(await load("content/l/" + file + ".json"));
-  return { CLASS, takeLink, index, enter, lesson, classId: () => fromLink || get(CLASS) };
+  const lesson = async file => unlock(await load("content/l/" + file + ".json")), kit = async file => unlock(await load("content/k/" + file + ".json"));
+  return { CLASS, takeLink, index, enter, lesson, kit, classId: () => fromLink || get(CLASS) };
 })();

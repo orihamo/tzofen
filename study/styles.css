@@ -600,3 +600,28 @@ dialog::backdrop { background: var(--scrim); }
 @media (max-width: 959px) { .bar { background: none; border: 0; } .bar::before { display: none; } }
 @media (prefers-contrast: more) { .card, .course, .hero, .fig { border-color: var(--edge); } }
 @media (forced-colors: active) { .opt, .card, .course, .fig, .places, .pick, .out { border: 1px solid CanvasText; } .pk[aria-checked=true] { outline: 2px solid Highlight; outline-offset: -3px; } .track i, .meter i, .strip i, .legend i { forced-color-adjust: none; } }
+
+/* ---------- AI: ask about a class, the guide for each tool, how to use AI ---------- */
+.ai { display: grid; gap: var(--s7); max-width: 760px; margin-inline: auto; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+.three .btn { padding-inline: var(--s2); }
+.ai > header, .ai section { display: grid; gap: var(--s3); min-width: 0; }
+.ai select { width: 100%; min-height: 48px; padding: 0 var(--s4); border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-body); }
+.ai select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ai h3 { font-size: var(--fs-body); font-weight: var(--fw-strong); }
+.fold-ai > summary > svg:first-child { width: 22px; height: 22px; color: var(--accent); flex: none; }
+.fold-ai summary { cursor: pointer; }
+.fold-b { display: grid; gap: var(--s4); padding: var(--s1) var(--pad) var(--s5); }
+.fold-b .rev-b { padding: 0; }
+.how-to { display: grid; gap: var(--s3); counter-reset: how; }
+.how-to li { counter-increment: how; display: grid; grid-template-columns: 26px 1fr; gap: var(--s3); line-height: var(--lh-body); }
+.how-to li::before { content: counter(how); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--wash); color: var(--accent); font-size: var(--fs-label); font-weight: var(--fw-strong); }
+.pairs { display: grid; }
+.pairs li { display: flex; justify-content: space-between; gap: var(--s4); padding-block: var(--s3); line-height: var(--lh-body); }
+.pairs li + li, .prompts li + li { border-top: 1px solid var(--line); }
+.pairs b { flex: none; }
+.prompts li { display: grid; gap: var(--s2); justify-items: start; padding-block: var(--s3); line-height: var(--lh-body); }
+.new-kit { display: flex; gap: var(--s3); align-items: center; }
+.new-kit svg { color: var(--accent); flex: none; }
+.btn.did svg:first-child { color: var(--good); }
+.files .btn { flex: 0 1 auto; }

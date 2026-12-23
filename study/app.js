@@ -66,7 +66,7 @@
   /* ---------- what this device remembers ---------- */
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   const O = v => v && typeof v === "object" && !Array.isArray(v) ? v : {}, A = v => Array.isArray(v) ? v : [];
-  const S = (s => ({ poll: O(s.poll).at ? s.poll : null, later: A(s.later).slice(-3), pick: typeof s.pick === "string" ? s.pick : "", full: s.full === true, dark: s.dark === true, size: s.size === 1 || s.size === 2 ? s.size : 0, q: O(s.q), l: O(s.l), days: O(s.days), run: s.run || null, mock: s.mock || null, mocks: A(s.mocks).slice(0, 10) }))(O(read(STORE)));
+  const S = (s => ({ poll: O(s.poll).at ? s.poll : null, later: A(s.later).slice(-3), pick: typeof s.pick === "string" ? s.pick : "", kit: typeof s.kit === "string" ? s.kit : "", full: s.full === true, dark: s.dark === true, size: s.size === 1 || s.size === 2 ? s.size : 0, q: O(s.q), l: O(s.l), days: O(s.days), run: s.run || null, mock: s.mock || null, mocks: A(s.mocks).slice(0, 10) }))(O(read(STORE)));
   function save() { try { localStorage.setItem(STORE, JSON.stringify({ v: 1, ...S })); } catch (e) {} }
   function prog(lid) { const p = O(S.l[lid]); return S.l[lid] = { s: p.s | 0, c: O(p.c), g: O(p.g), done: p.done || "", at: p.at || 0 }; }
   const learned = lid => !!(S.l[lid] && S.l[lid].done);
@@ -165,8 +165,8 @@
         [btn("להישאר במבחן", () => closeSheet(), "primary"), btn("לצאת להיום ומחר", () => closeSheet(() => { location.href = $("out").href; }))]);
     });
   })();
-  const PLACE = { home: "today", session: "today", material: "material", learn: "material", read: "material", practice: "material", errors: "errors", mock: "mock", exam: "mock", review: "mock" };
-  const NAMES = { home: "מה לומדים היום", session: "המפגש של היום", material: "החומר", learn: "שיעור", read: "שיעור", practice: "תרגול", errors: "טעויות", mock: "לפני מבחן", exam: "בוחן דמה", review: "תוצאה" };
+  const PLACE = { home: "today", session: "today", material: "material", learn: "material", read: "material", practice: "material", errors: "errors", mock: "mock", exam: "mock", review: "mock", ai: "" };
+  const NAMES = { home: "מה לומדים היום", session: "המפגש של היום", material: "החומר", learn: "שיעור", read: "שיעור", practice: "תרגול", errors: "טעויות", mock: "לפני מבחן", exam: "בוחן דמה", review: "תוצאה", ai: "AI" };
   let route = { name: "", arg: "", q: new URLSearchParams() }, turn = 0, timer = 0, came = "";
   const scrolls = {};
   function parse() {
@@ -247,7 +247,7 @@
   /* the light on the glass follows the pointer */
   for (const g of [picker, document.querySelector(".bar")]) g.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const r = g.getBoundingClientRect(); g.style.setProperty("--mx", e.clientX - r.left + "px"); g.style.setProperty("--my", e.clientY - r.top + "px"); });
 
-  const VIEWS = { home: viewHome, session: viewSession, material: viewMaterial, learn: viewLearn, read: viewRead, practice: viewPractice, errors: viewErrors, mock: viewMock, exam: viewExam, review: viewReview };
+  const VIEWS = { home: viewHome, session: viewSession, material: viewMaterial, learn: viewLearn, read: viewRead, practice: viewPractice, errors: viewErrors, mock: viewMock, exam: viewExam, review: viewReview, ai: viewAi };
   async function show(first) {
     const mine = ++turn;
     clearInterval(timer); timer = 0;
@@ -393,7 +393,8 @@
     const all = [["steps", "l-book-open-text", "ללמוד", many(rows.length, "שיעור אחד", c ? plural(c.unit) : "שיעורים"), "רעיון אחר רעיון, עם דוגמה מהכיתה ושאלה קצרה אחרי כל אחד.", to("#material")],
       ["questions", "l-list-checks", "לתרגל", many(q, "שאלה אחת", "שאלות"), "אחרי כל תשובה רואים למה. מה שטעיתם בו חוזר עד שזוכרים.", c ? "#practice?course=" + c.key : "#session"],
       ["exam", "l-clipboard-check", "להיבחן", c && c.real ? c.real.n + " שאלות, " + c.real.mins + " דקות" : "בוחן דמה", c && c.real ? "בוחן במבנה שהמרצה תיאר בשיעור, עם תוצאה והסברים בסוף." : "עונים על הכול, ורק בסוף רואים תוצאה והסברים.", to("#mock")],
-      ["pdf", "l-file-text", "לקרוא", "סיכומי PDF", "סיכום קצר שלנו לכל שיעור, וגם מה שהכינו בכיתה. בלשונית קורסים.", shared(c)]];
+      ["pdf", "l-file-text", "לקרוא", "סיכומי PDF", "סיכום קצר שלנו לכל שיעור, וגם מה שהכינו בכיתה. בלשונית קורסים.", shared(c)],
+      ["ai", "l-message-square-text", "לשאול", "AI שמכיר את השיעורים", "Gemini, Claude או ChatGPT עם כל מה שנלמד, ומדריך קצר לשימוש טוב ב-AI.", "#ai"]];
     all.sort((a, b) => likes.includes(b[0]) - likes.includes(a[0]));
     return h("section", {}, h("h2", { class: "over" }, c ? "מה מחכה לכם בקורס הזה" : "מה אפשר לעשות כאן"), h("ul", { class: "offers" }, all.map(([id, icon, name, count, text, href]) => h("li", {}, h("a", { class: "offer", href }, ic(icon), h("span", { class: "tx" }, h("b", {}, name), h("span", { class: "of-n" }, count), h("span", { class: "sub" }, text), likes.includes(id) ? h("span", { class: "of-like" }, ic("l-check"), "ככה נוח לכם ללמוד") : null))))));
   }
@@ -619,14 +620,14 @@
   function opening(L, x, guess) {
     return [h("header", {}, h("p", { class: "sub" }, course(L.course).name, h("br"), x.label + ", ", num(Core.dm(L.date, today())), ", " + L.mins + " דקות"), h("h1", { text: L.title })),
       h("section", { class: "card pad ques" }, label("", "השאלה של ה" + course(L.course).unit), h("p", { class: "q-t", text: L.question }), h("p", { class: "sub" }, "מה אתם חושבים?" + (guess ? "" : " נסו לענות לעצמכם לפני שמתחילים."))), guess, h("div", { class: "prose" }, h("p", { text: L.about })),
-      h("section", {}, h("h2", {}, "מה יש כאן"), icons(L.topics)), L.exam.length ? h("section", {}, h("h2", {}, "על המבחן והמטלות"), icons(L.exam)) : null];
+      h("section", {}, h("h2", {}, "מה יש כאן"), icons(L.topics)), L.exam.length ? h("section", {}, h("h2", {}, "על המבחן והמטלות"), icons(L.exam)) : null, askBtn(L, "wide")];
   }
   function ending(L, tag) {
     return [h("p", { class: "sub", text: L.title }), h(tag || "h1", { class: tag ? "h1" : null }, "חמש שורות לסיום"), h("ol", { class: "five" }, L.end.five.map(t => h("li", {}, h("span", { text: t })))), keep("המשפט לזכור", L.main), guessed(L),
       h("section", {}, h("h2", {}, "נסו לענות לבד"), h("ul", { class: "recall" }, L.end.check.map(([q, a]) => {
         const ans = h("p", { class: "ans", hidden: true, tabindex: "-1", text: a }), b = btn("לראות תשובה", () => { ans.hidden = false; b.remove(); ans.focus({ preventScroll: true }); });
         return h("li", {}, h("p", { text: q }), b, ans);
-      })))];
+      }))), tag ? null : askBtn(L, "wide")];
   }
   function ideaStep(L, i, p) {
     const x = L.ideas[i], q = Core.fromCheck(L, x), ord = Core.order(q, Core.seeded(q.ref)), out = h("div", { class: "fb", role: "status" });
@@ -739,6 +740,113 @@
     openSheet(course(L.course).name + ", " + (row(L.id) || {}).label, h("div", { class: "step" }, ideaHead(L, i, "h2"), ideaBody(L.ideas[i])), btn("חזרה", () => closeSheet(), "primary"));
   }
   const ideaBtn = (q, cls) => btn("חזרה להסבר", e => begin(e.currentTarget, () => openIdea(q.lid, q.idea)), cls);
+
+  /* ---------- AI ----------
+     Two ways. Ask about one class: the class goes to the clipboard with a request, for any AI, nothing to install. Or give the AI the whole guide: a skill for Claude,
+     files for Gemini and ChatGPT. The files are locked like the classes and leave the site only from here. */
+  const AIS = [["Gemini", "https://gemini.google.com/app"], ["Claude", "https://claude.ai/new"], ["ChatGPT", "https://chatgpt.com/"]];
+  const ASKS = [["explain", "l-lightbulb", "להסביר לי", "הסבר פשוט, רעיון אחר רעיון, עם דוגמאות", "תסביר לי את השיעור בעברית פשוטה, רעיון אחר רעיון. אחרי כל רעיון תעצור ותשאל אם הבנתי."],
+    ["quiz", "l-list-checks", "לבחון אותי", "שאלה אחת בכל פעם, עם הסבר", "תבחן אותי על השיעור: 8 שאלות אמריקאיות, אחת בכל פעם. תחכה לתשובה שלי, ורק אז תגיד מה נכון ולמה. בסוף תגיד לי על מה כדאי לחזור."],
+    ["catch", "l-clock", "פספסתי את השיעור", "השלמה בעשר דקות", "פספסתי את השיעור הזה. תשלים לי אותו בעשר דקות: השאלה של השיעור, הרעיונות לפי הסדר עם הדוגמאות מהכיתה, ובסוף 3 שאלות, אחת בכל פעם."],
+    ["talk", "l-message-square-text", "לשאול שאלה משלי", "ה-AI יחכה לשאלה שלכם", "תקרא את השיעור, ותחכה לשאלה שלי."]];
+  function lessonText(L) {
+    const out = ["# " + course(L.course).name + ", " + (row(L.id) || {}).label + ": " + L.title, "השאלה של השיעור: " + L.question, "הרעיון המרכזי: " + L.main];
+    if (L.exam.length) out.push("", "על המבחן והמטלות:", ...L.exam.map(x => "- " + x[1]));
+    L.ideas.forEach((x, i) => {
+      out.push("", "## רעיון " + (i + 1) + ": " + x.title, ...x.say);
+      if (x.ex) out.push("דוגמה: " + x.ex);
+      for (const s of x.solved || []) if (!x.say.includes(s)) out.push("דוגמה פתורה: " + s);
+      for (const w of x.words || []) out.push("מושג: " + w[0] + (w[1] && w[1] !== w[0] ? " (" + w[1] + ")" : "") + ": " + w[2]);
+    });
+    return out.join("\n");
+  }
+  const askText = (L, a) => a[4] + "\n\nכללים: לענות רק לפי השיעור שמצורף כאן. אם משהו לא מופיע בו, להגיד שזה לא מהשיעור. מה שהמרצה אמר קובע. לכתוב בעברית פשוטה.\n\n----- השיעור -----\n" + lessonText(L);
+  /* the clipboard needs the tap itself, so the class is loaded before the sheet opens. Older phones have only the second way */
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = h("textarea", { class: "sr", readonly: true, "aria-hidden": "true", tabindex: "-1" }); t.value = text; (sheet.open ? sheet : document.body).append(t);
+    t.select(); t.setSelectionRange(0, text.length); let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    t.remove(); return ok;
+  }
+  function askAI(L) {
+    const out = h("div", { class: "stack-s", role: "status" });
+    const use = async a => {
+      const ok = await copy(askText(L, a));
+      if (!ok) { out.replaceChildren(h("p", { class: "err" }, "הדפדפן לא נתן להעתיק. נסו לפתוח את האתר ב-Safari או ב-Chrome.")); return; }
+      buzz(8);
+      out.replaceChildren(h("p", { class: "ok-mark" }, ic("l-check"), "השיעור הועתק"), h("p", {}, "עכשיו פותחים AI, מדביקים ושולחים:"),
+        h("div", { class: "three" }, AIS.map(([n, u]) => h("a", { class: "btn", href: u, target: "_blank", rel: "noopener noreferrer" }, h("bdi", { dir: "ltr" }, n), ic("l-external-link")))));
+      reveal(out);
+    };
+    openSheet("לשאול AI על השיעור", h("div", { class: "stack-s ask-ai" }, h("p", { text: (row(L.id) || {}).label + ": " + L.title }), h("p", { class: "sub" }, "בוחרים מה צריך, והשיעור כולו מועתק עם בקשה מוכנה. עובד בכל AI, גם בחינם."),
+      h("div", { class: "stack-s" }, ASKS.map(a => h("button", { type: "button", class: "opt pickable way", on: { click: e => { for (const b of e.currentTarget.parentNode.children) b.classList.toggle("on", b === e.currentTarget); use(a); } } }, h("span", { class: "mk", "aria-hidden": "true" }, ic(a[1])), h("span", { class: "tx" }, h("b", {}, a[2]), h("span", { class: "sub" }, a[3]))))), out),
+      btn("סגירה", () => closeSheet()));
+  }
+  const askBtn = (L, cls) => btn([ic("l-message-square-text"), "לשאול AI על ה" + course(L.course).unit], () => askAI(L), cls);
+
+  /* a locked file of the guide, saved to the device. A home-screen app on an iPhone has no downloads, so there it goes through the share sheet */
+  let guide = null;                                       // the ZIP and how the course files are put together out of it: one download for all of them
+  async function saveKit(f) {
+    if (!guide) { const k = await Gate.kit(IDX.kit.file); guide = { zip: Uint8Array.from(atob(k.zip), c => c.charCodeAt(0)), make: k.make }; }
+    let data = guide.zip;
+    if (f.key !== "skill") { const file = Core.unzip(guide.zip), dec = new TextDecoder(); data = guide.make[f.key].map(p => typeof p === "string" ? p : dec.decode(file(p.f)).slice(p.a, p.b)).join(""); }
+    const blob = new Blob([data], { type: f.type });
+    const phone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (phone && navigator.canShare) {
+      const file = new File([blob], f.name, { type: f.type });
+      if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === "AbortError") return false; } }
+    }
+    const url = URL.createObjectURL(blob), a = h("a", { href: url, download: f.name, class: "sr" }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 6e4);
+    return true;
+  }
+  const mb = n => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + "KB" : (n / 1e6).toFixed(1) + "MB";
+  function kitBtn(f, text, cls, after) {
+    const b = btn([ic("l-package"), h("span", {}, text, " ", h("bdi", { dir: "ltr", class: "sub" }, mb(f.size)))], () => begin(b, async () => { if (await saveKit(f)) { b.classList.add("did"); say(f.name + " נשמר"); if (after) after(); } }), cls);
+    return b;
+  }
+  const steps = list => h("ol", { class: "how-to" }, list.map(t => h("li", {}, h("span", {}, t))));
+  const en = t => h("bdi", { dir: "ltr" }, t);
+  function promptRow(t) {
+    const b = btn([ic("l-clipboard-list"), "להעתיק"], async () => { const ok = await copy(t); b.replaceChildren(ic(ok ? "l-check" : "l-x"), ok ? "הועתק" : "לא הועתק"); say(ok ? "הועתק" : "לא הועתק"); setTimeout(() => b.replaceChildren(ic("l-clipboard-list"), "להעתיק"), 1800); }, "small");
+    return h("li", {}, h("p", { text: t }), b);
+  }
+  const fold = (icon, name, sub, body, open) => h("details", { class: "fold-ai", open: open }, h("summary", {}, ic(icon), h("span", { class: "c-main" }, h("b", {}, name), sub && h("span", { class: "sub" }, sub)), ic("l-chevron-down", "chev")), h("div", { class: "fold-b" }, body));
+  const CAN = [["l-target", "איך המרצה בוחן, ומה הכי חשוב ללמוד אצלו"], ["l-calendar-clock", "מה יש להגיש השבוע"], ["l-clock", "השלמה של שיעור שפספסתם, בעשר דקות"], ["l-search-x", "לבדוק אם מקור שה-AI נתן באמת קיים"],
+    ["l-file-check", "משוב על טיוטה לפני שמגישים"], ["l-user-round", "לערוך טקסט כך שיישמע כמוכם"], ["l-eye-off", "לנקות תווים נסתרים ופרטים מקבצים ומתמונות"], ["l-mail", "מכתב למרצה: הארכה, היעדרות, ערעור"]];
+  const TOOLS = [["לשאול רק על קובץ שצירפתם, או להפוך אותו לפודקאסט", "NotebookLM"], ["לכתוב, לערוך, לבנות קובץ Word או Excel", "Claude"], ["לעבוד עם Gmail, Drive ו-YouTube", "Gemini"], ["שאלה מהירה, שיחה בקול, תמונה", "ChatGPT / Gemini"]];
+  const RULES = [["לתת רקע.", "מי אתם, בשביל מה זה, ומה כבר ניסיתם."], ["לצרף את החומר.", "AI שרואה את המצגת עונה לפי המרצה, ולא לפי האינטרנט."], ["להגיד איך התשובה צריכה להיראות.", "טבלה, עד 100 מילים, שלוש אפשרויות."],
+    ["לתקן במקום להתחיל מחדש.", "\"קצר יותר\", \"החלק השני לא נכון\"."], ["לבקש שישאל אתכם.", "\"לפני שמתחילים, מה חסר לך?\""]];
+  const TRAPS = ["מועדים, מספרים ושמות בודקים מול למדה או מול המסמך.", "כל מאמר מחפשים ב-Google Scholar ופותחים. AI ממציא לפעמים מאמרים שנראים אמיתיים.", "במקום \"אתה בטוח?\" שואלים \"מאיפה זה? תצטט את המשפט מהקובץ\".", "לא מעלים תעודת זהות, סיסמאות, מסמכים רפואיים, או משהו פנימי מהעבודה או מהשירות.", "במטלה עם ציון בודקים מה המרצה מרשה, ומצהירים על שימוש ב-AI כשצריך."];
+  const PROMPTS = [["לימודים", ["צירפתי מצגת. תשאל אותי 10 שאלות אמריקאיות עליה, אחת בכל פעם. אחרי כל תשובה תסביר למה.", "הנה ההנחיות של המטלה. תפרק אותן לרשימת משימות עם זמן לכל אחת.", "הנה הטיוטה שלי וההנחיות. מה חסר, מה חלש, ומה כדאי לתקן קודם? אל תכתוב במקומי."]],
+    ["עבודה", ["הנה סיכום פגישה שכתבתי מהר. תסדר אותו: החלטות, מי עושה מה, ועד מתי.", "תכתוב מייל קצר ומנומס בנושא הבא, בשלוש גרסאות, מהרשמית לקלילה: "]],
+    ["היום-יום", ["תעזור לי להבין את המכתב הזה: מה רוצים ממני, עד מתי, ומה קורה אם לא אעשה כלום.", "אני מתלבט בין שתי אפשרויות. תשאל אותי שלוש שאלות, ואז תמליץ על אחת ותסביר למה."]]];
+  function viewAi() {
+    const K = IDX.kit, sel = h("select", { id: "ai-lesson", "aria-label": "שיעור" }), list = chosen().length ? chosen() : IDX.lessons;
+    for (const c of IDX.courses.filter(c => list.some(x => x.course === c.key))) sel.append(h("optgroup", { label: c.name }, rowsOf(c.key).slice().reverse().map(x => h("option", { value: x.id }, (c.short || c.name) + ", " + x.label + ": " + x.title))));
+    const last = list.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0]; if (last) sel.value = last.id;
+    const go1 = btn("לבחור מה לשאול", () => begin(go1, async () => askAI(await lesson(sel.value))), "primary");
+    const zip = K && K.files.find(f => f.key === "skill"), files = K ? K.files.filter(f => f.key !== "skill") : [], gen = files.find(f => f.key === "tzofen"), of = files.filter(f => f.key !== "tzofen");
+    const old = zip && S.kit && S.kit !== K.mark, had = () => { S.kit = K.mark; save(); };
+    const pack = () => h("div", { class: "stack-s" }, gen && kitBtn(gen, "הקובץ הכללי", "wide"), h("p", { class: "sub" }, "ועוד קובץ לכל קורס שרוצים:"), h("div", { class: "row files" }, of.map(f => kitBtn(f, (course(f.key).short || course(f.key).name), "small"))));
+    return h("div", { class: "page ai" }, h("header", {}, h("h1", {}, "AI שמכיר את הקורסים שלכם"), h("p", { class: "sub" }, "לשאול על שיעור, להתכונן למבחן, ולהשתמש ב-AI טוב יותר בכלל.")),
+      h("section", { class: "card pad stack-s" }, h("h2", {}, "הכי מהיר: לשאול על שיעור"), h("p", {}, "אין מה להתקין. השיעור מועתק עם בקשה מוכנה, ומדביקים אותו בכל AI."), last ? [h("label", { class: "sub", for: "ai-lesson" }, "על איזה שיעור?"), sel, go1] : null),
+      K ? h("section", {}, h("h2", { class: "over" }, "לתת ל-AI את כל החומר"), h("p", { class: "sub pad-x" }, "עושים את זה פעם אחת. אחר כך ה-AI מכיר את כל השיעורים, מה כל מרצה אמר על המבחן, ומה יש להגיש. עודכן ב-", num(Core.dm(K.date)), "."),
+        old ? h("p", { class: "card pad new-kit" }, ic("l-refresh-cw"), "יש גרסה חדשה של המדריך ל-Claude מאז שהורדתם.") : null,
+        h("div", { class: "card folds" },
+          fold("l-book-open-text", "Gemini", K.gem ? "כפתור אחד, ומתעדכן לבד" : "צ'אט מוכן שבונים פעם אחת", K.gem ? [h("p", {}, "פותחים את העוזר של צופן ושואלים. הוא קורא את הקבצים מהדרייב של הכיתה, ולכן תמיד יש לו את הגרסה האחרונה."), h("a", { class: "btn primary", href: K.gem, target: "_blank", rel: "noopener noreferrer" }, "לפתוח את העוזר", ic("l-external-link"))]
+            : [steps(["מורידים את הקובץ הכללי ואת הקבצים של הקורסים.", ["ב-", en("gemini.google.com"), " פותחים Gem חדש."], "מצרפים את הקבצים בחלק של הידע, ושומרים."]), pack()], true),
+          fold("l-puzzle", "Claude", "מדריך שמותקן בחשבון שלכם", [steps(["מורידים את הקובץ. לא פותחים אותו.", ["במחשב, ב-", en("claude.ai"), ": ", en("Customize"), ", ואז ", en("Skills"), "."], ["לוחצים על +, ואז ", en("Create skill"), " ו-", en("Upload a skill"), ", ובוחרים את הקובץ."], "שואלים כרגיל. Claude מזהה לבד שמדובר בצופן."]), zip && kitBtn(zip, old ? "להוריד את הגרסה החדשה" : "להוריד ל-Claude", "wide", had)]),
+          fold("l-message-circle", "ChatGPT", "מצרפים קבצים לשיחה", [steps(["מורידים את הקובץ הכללי ואת הקובץ של הקורס.", "בשיחה חדשה לוחצים על + ומצרפים את שניהם.", "שואלים. כדאי לשמור את השיחה ולחזור אליה."]), K.gem ? pack() : h("p", { class: "sub" }, "הקבצים הם אותם קבצים שמופיעים למעלה, ב-Gemini.")])),
+        h("div", { class: "card pad stack-s can" }, h("h3", {}, "מה אפשר לבקש ממנו"), h("ul", { class: "ilist" }, CAN.map(([i, t]) => h("li", {}, ic(i), h("span", { text: t })))))) : null,
+      h("section", {}, h("h2", { class: "over" }, "איך להוציא מ-AI יותר"), h("div", { class: "card folds" },
+        fold("l-layout-grid", "איזה כלי מתאים למה", null, h("ul", { class: "pairs" }, TOOLS.map(([w, t]) => h("li", {}, h("span", { text: w }), h("b", {}, en(t)))))),
+        fold("l-list-ordered", "חמישה כללים לבקשה טובה", null, h("ol", { class: "how-to" }, RULES.map(([a, b]) => h("li", {}, h("span", {}, h("b", {}, a), " " + b))))),
+        fold("l-triangle-alert", "איך תופסים טעויות", null, h("ul", { class: "rev-b" }, TRAPS.map(t => h("li", { text: t })))),
+        fold("l-quote", "משפטים מוכנים להעתקה", "לימודים, עבודה והיום-יום", PROMPTS.map(([n, l]) => h("div", {}, h("h3", {}, n), h("ul", { class: "prompts" }, l.map(promptRow))))))),
+      h("p", { class: "note-end" }, "AI יכול לטעות, גם כשהוא נשמע בטוח. ", UNOFFICIAL));
+  }
 
   /* ---------- a run: questions with an answer after each, alone or as part of the session ----------
      S.run = {key, steps:[{p: phase, q:[questions], o: 1 = from other courses} | {p, l: class}], k: step, i: question, a: answer or null, o: order of its options, right, n, miss:[], at} */

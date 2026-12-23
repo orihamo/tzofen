@@ -235,6 +235,24 @@ const Core = (() => {
     return !(st.off || []).includes(course);
   }
 
-  return { ymd, addDays, daysBetween, dm, shuffle, seeded, inflate, runs, fromQuiz, fromCheck, guesses, order, lidOf, box, grade, guessed, dayStart, gap, isDue, round, spread, session, nextClass, nearest, takes, term };
+  /* ---- one file out of a ZIP, by its name: bytes. Only what our own ZIP has: no ZIP64, no password, stored or deflated ---- */
+  function unzip(z) {
+    const v = new DataView(z.buffer, z.byteOffset, z.byteLength), dec = new TextDecoder(), at = {};
+    let e = z.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("unzip: end");
+    for (let i = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true); i; i--) {
+      if (v.getUint32(p, true) !== 0x02014b50) throw new Error("unzip: list");
+      const n = v.getUint16(p + 28, true);
+      at[dec.decode(z.subarray(p + 46, p + 46 + n))] = { how: v.getUint16(p + 10, true), size: v.getUint32(p + 20, true), from: v.getUint32(p + 42, true) };
+      p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    }
+    return name => {
+      const f = Object.prototype.hasOwnProperty.call(at, name) && at[name]; if (!f) throw new Error("unzip: no " + name);
+      const s = f.from + 30 + v.getUint16(f.from + 26, true) + v.getUint16(f.from + 28, true), raw = z.subarray(s, s + f.size);
+      return f.how ? inflate(raw) : raw;
+    };
+  }
+
+  return { ymd, addDays, daysBetween, dm, shuffle, seeded, inflate, unzip, runs, fromQuiz, fromCheck, guesses, order, lidOf, box, grade, guessed, dayStart, gap, isDue, round, spread, session, nextClass, nearest, takes, term };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Core;
