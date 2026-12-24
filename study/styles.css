@@ -7,7 +7,7 @@
 /* ---------- 1. base ---------- */
 *, *::before, *::after { box-sizing: border-box; letter-spacing: 0; }
 [hidden] { display: none !important; }
-html { font-size: calc(100% * var(--scale)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--paper); overflow-x: clip; scroll-padding-block: calc(var(--top) + var(--s4)) 120px; --top: calc(env(safe-area-inset-top, 0px) + var(--row) + var(--pick)); }
+html { font-size: calc(100% * var(--scale)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--paper); overflow-x: clip; scroll-padding-block: calc(var(--top) + var(--s4)) 120px; --top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--row) + var(--pick)); }
 body { margin: 0; text-align: start; min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--text); font: var(--fw-text) var(--fs-body)/var(--lh-body) var(--font); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
 button, textarea, input { font: inherit; color: inherit; }
 a { color: inherit; text-decoration: none; }
@@ -35,7 +35,7 @@ bdi { unicode-bidi: isolate; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 main:focus, [tabindex="-1"]:focus { outline: none; }
 svg.l { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: var(--stroke); stroke-linecap: round; stroke-linejoin: round; }
-.skip { position: fixed; z-index: 60; top: calc(env(safe-area-inset-top, 0px) + var(--s2)); inset-inline-start: var(--s3); display: inline-flex; align-items: center; min-height: var(--hit); padding-inline: var(--s4); border-radius: var(--radius); background: var(--text); color: var(--paper); }
+.skip { position: fixed; z-index: 60; top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--s2)); inset-inline-start: var(--s3); display: inline-flex; align-items: center; min-height: var(--hit); padding-inline: var(--s4); border-radius: var(--radius); background: var(--text); color: var(--paper); }
 .skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; white-space: nowrap; }
 
 /* ---------- 2. controls ---------- */
@@ -72,7 +72,7 @@ svg.l { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
    On a phone: the way back to היום ומחר and the display button at the top, the course bar under them, and the places float at the bottom.
    From 960px: the name and the places at the top, the course bar under them, and the way back keeps the corner.
    The bars are glass: the page passes under them, blurred. What stands beside them fades out instead of ending at a line. */
-.top { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: var(--row) auto; align-items: center; column-gap: var(--s3); height: var(--top); padding: env(safe-area-inset-top, 0px) var(--side) 0; }
+.top { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: var(--row) auto; align-items: center; column-gap: var(--s3); height: var(--top); padding: var(--sat, env(safe-area-inset-top, 0px)) var(--side) 0; }
 .top::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--paper); border-bottom: 1px solid var(--line); pointer-events: none; }
 [data-pick] .top::before { bottom: -14px; border: 0; background: linear-gradient(color-mix(in srgb, var(--paper) 80%, transparent), color-mix(in srgb, var(--paper) 24%, transparent)); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
 .bar { display: flex; align-items: center; justify-content: flex-end; gap: var(--s3); min-width: 0; }
@@ -81,7 +81,7 @@ svg.l { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .tools { display: flex; min-width: 0; }
 .look { margin-inline-end: -8px; }
 .back { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--secondary); font-size: var(--fs-label); line-height: 1.25; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.places { position: fixed; z-index: 20; inset-inline: 0; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin-inline: auto; width: calc(100% - 24px); max-width: 420px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 5px; }
+.places { position: fixed; z-index: 20; inset-inline: 0; bottom: calc(12px + var(--sab, env(safe-area-inset-bottom, 0px))); margin-inline: auto; width: calc(100% - 24px); max-width: 420px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 5px; }
 .places, .pick { border: 1px solid var(--glass-line); border-radius: var(--round); background: var(--surface); background: var(--glass-sheen), var(--glass); -webkit-backdrop-filter: blur(14px) saturate(200%); backdrop-filter: blur(14px) saturate(200%); box-shadow: var(--glass-rim), var(--glass-shadow); }
 .places { background: var(--surface); background: var(--glass-sheen), var(--glass-bar); }
 .tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; border-radius: var(--round); color: var(--text); font-size: var(--fs-place); line-height: 1.2; white-space: nowrap; touch-action: manipulation; }
@@ -118,7 +118,7 @@ svg.l { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
   .look:hover { background: var(--lens); box-shadow: var(--lens-shadow); }
 }
 @media (max-width: 959px) {
-  main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  main { padding-bottom: calc(96px + var(--sab, env(safe-area-inset-bottom, 0px))); }
   /* one thing at a time: the places step aside while a class, questions or an exam are open */
   [data-view=learn] .places, [data-view=practice] .places, [data-view=session] .places, [data-view=exam] .places { display: none; }
   [data-view=learn] main, [data-view=practice] main, [data-view=session] main, [data-view=exam] main, [data-view=lock] main { padding-bottom: 0; }
@@ -352,7 +352,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .step > *, .step > .pair > * { max-width: var(--measure); }
 .step > .pair { display: grid; gap: var(--gap-block); max-width: none; }
 .step > section { display: grid; gap: var(--s3); }
-.dock { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: var(--s2); margin-inline: calc(var(--side) * -1); padding: var(--s3) var(--side) max(var(--s3), env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--paper); }
+.dock { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: var(--s2); margin-inline: calc(var(--side) * -1); padding: var(--s3) var(--side) max(var(--s3), var(--sab, env(safe-area-inset-bottom, 0px))); border-top: 1px solid var(--line); background: var(--paper); }
 .dock > .btn { flex: 1; min-height: 48px; }
 .dock .prev { width: 48px; height: 48px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); }
 .dock.col-d { flex-direction: column; align-items: stretch; }
@@ -522,7 +522,7 @@ dialog::backdrop { background: var(--scrim); }
 .sh-b { padding: var(--s4) var(--s5); }
 .sh-b .step { padding: 0; }
 .sh-b [role=status] { scroll-margin-bottom: 6.5rem; }   /* the bar at the bottom of the sheet lies over the text: what is scrolled to stops above it */
-.sh-f { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) var(--s5) max(var(--s4), env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--paper); }
+.sh-f { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) var(--s5) max(var(--s4), var(--sab, env(safe-area-inset-bottom, 0px))); border-top: 1px solid var(--line); background: var(--paper); }
 .sh-f .btn { flex: 1 1 12rem; }
 @media (max-width: 640px) {
   dialog { width: 100%; margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--s4) var(--s4) 0 0; }

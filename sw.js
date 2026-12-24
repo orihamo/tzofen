@@ -2,9 +2,9 @@
    Modes: "normal"      page network first (3 s), last good copy when offline, refreshed in the background
           "passthrough" emergency: no caching at all, push still works, old caches deleted
           "kill"        last resort: deletes caches, unregisters itself (this also drops push subscriptions) */
-const BUILD = "f2f6322b";
+const BUILD = "a4e196cf";
 const MODE = "normal";
-const ASSETS = ["a/app.7fe67b07.js", "a/app.e905d9f3.css", "a/course.440b156d.js", "a/home.160b1d80.js", "a/install.38c87be2.js", "a/link.c8f635c4.js", "a/outfit-latin.8c9aecb0.woff2", "a/upload.3e50855f.js", "a/use.5ca25c1c.js", "a/varela-hebrew.80c8f2db.woff2"];               // hashed files under a/, immutable: cache first
+const ASSETS = ["a/app.3e627fd9.js", "a/app.f0b3a363.css", "a/course.440b156d.js", "a/frame.b48154d9.js", "a/home.160b1d80.js", "a/install.38c87be2.js", "a/link.c8f635c4.js", "a/outfit-latin.8c9aecb0.woff2", "a/upload.3e50855f.js", "a/use.5ca25c1c.js", "a/varela-hebrew.80c8f2db.woff2"];               // hashed files under a/, immutable: cache first
 const V = "tzofen-" + BUILD;             // page copies, one cache per build
 const A = "tzofen-assets";               // hashed assets, kept across builds, pruned to the current list
 const NET_MS = 3000;
@@ -144,12 +144,13 @@ self.addEventListener("notificationclick", function (e) {
     /* a push payload may carry any address: only this site is ever opened */
     if (want.origin === location.origin && want.href.indexOf(self.registration.scope) === 0) to = want;
     /* a practice reminder that was still on the phone: the study site took its place */
-    if (to.searchParams.get("t") === "prac") to = new URL("study/?from=today", self.registration.scope);
+    if (to.searchParams.get("t") === "prac") to = new URL("./?t=study", self.registration.scope);
   } catch (err) {}
   var href = to.href;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
+      if (c.frameType === "nested") continue;                  /* לימוד ותרגול as a layer over the page (frame.js): the page itself is meant */
       if ("navigate" in c && (c.url === href) === false) { return c.navigate(href).then(function (w) { return w && w.focus(); }); }
       if ("focus" in c) return c.focus();
     }

@@ -3,7 +3,6 @@
    Every word of a lesson reaches the page through text nodes (h, rich), never as HTML. Progress stays on this device; without storage everything still works. */
 (() => {
   "use strict";
-  if (window.TZ_HOME) return;                              // boot.js is on its way to היום ומחר
   const STORE = "tzofen-study-v1", PAGE = "tzofen-home-v1", CACHE = "tzofen-study", FROM = "tz-study-from";
   const LET = ["א", "ב", "ג", "ד"], DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
   const RM = matchMedia("(prefers-reduced-motion: reduce)"), WIDE = matchMedia("(min-width:1000px)");
@@ -175,11 +174,12 @@
     try { if (f && /^[a-z]{2,8}$/.test(f)) sessionStorage.setItem(FROM, f); tab = sessionStorage.getItem(FROM) || ""; } catch (e) { tab = /^[a-z]{2,8}$/.test(f || "") ? f : ""; }
     if (f) try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
     $("out").href = (under ? "../" : "../tzofen/") + (tab ? "?t=" + tab : "");
+    let sure = false;                                      // the way out is always a tap on this link: in the app היום ומחר lies under this page and listens to it (frame.js)
     $("out").addEventListener("click", e => {
-      if (route.name !== "exam" || !S.mock) return;
+      if (sure || route.name !== "exam" || !S.mock) { sure = false; return; }
       e.preventDefault();
       openSheet("לצאת מהמבחן?", h("p", {}, "התשובות נשמרות, ואפשר להמשיך אותו מהמסך \"לפני מבחן\"." + (S.mock.end ? " השעון ממשיך לרוץ." : "")),
-        [btn("להישאר במבחן", () => closeSheet(), "primary"), btn("לצאת להיום ומחר", () => closeSheet(() => { location.href = $("out").href; }))]);
+        [btn("להישאר במבחן", () => closeSheet(), "primary"), btn("לצאת להיום ומחר", () => closeSheet(() => { sure = true; $("out").click(); }))]);
     });
   })();
   const PLACE = { home: "today", session: "today", material: "material", learn: "material", read: "material", practice: "material", errors: "errors", mock: "mock", exam: "mock", review: "mock", ai: "" };
