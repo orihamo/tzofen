@@ -2,30 +2,31 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta http-equiv="refresh" content="0; url=study/?from=today">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>לומדים - היום ומחר</title>
+<title>היום ומחר</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon4-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon4-180.png">
+<meta name="theme-color" content="#1B1F27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="היום ומחר">
+<script>
+/* HOME SCREEN ICONS OPEN THIS ADDRESS. The daily practice lived here, and an icon of היום ומחר that was saved from it (Ori's own iPhone, 24.12.2026)
+   starts here every time the phone opens the app anew. So this page goes to the first page and never to the study site. The same line did it on that
+   iPhone from 9.11 to 23.12.2026; from 23.12 this page went on to study/ and the app opened there. Test: hub/frame_test.py --part icon */
+try{ location.replace("./") }catch(e){}
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=./"></noscript>
 <style>
-/* The daily practice lived here until 23.12.2026. Old bookmarks and calendar events still open this address: it goes on to the study site by itself. */
-:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#17181a;--btn:#6a3fd0}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f0f0ec}}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:400 17px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
-main{box-sizing:border-box;max-width:440px;margin:0 auto;padding:18vh 20px 40px}
-.card{padding:24px 22px;border-radius:14px;background:var(--card)}
-h1{margin:0 0 20px;font-size:1.5rem;font-weight:600}
-a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--btn);color:#fff;font-weight:600;text-decoration:none}
-a:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+html,body{margin:0;min-height:100%;background:#1B1F27;color:#F2F2F7;font:400 17px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+main{padding:40vh 20px 40px;text-align:center;animation:late 0s 1.5s both}
+@keyframes late{from{visibility:hidden}to{visibility:visible}}
+a{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:12px;background:#0A6CD6;color:#fff;font-weight:600;text-decoration:none}
+a:focus-visible{outline:2.5px solid #fff;outline-offset:2px}
 </style>
 </head>
 <body>
-<main>
-  <div class="card">
-    <h1>התרגול עבר לאתר לומדים</h1>
-    <a href="study/?from=today">לאתר לומדים</a>
-  </div>
-</main>
+<main><a href="./">היום ומחר</a></main>
 </body>
 </html>
