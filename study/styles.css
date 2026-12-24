@@ -626,6 +626,7 @@ dialog::backdrop { background: var(--scrim); }
 .fold-ai summary { cursor: pointer; }
 .fold-b { display: grid; gap: var(--s4); padding: var(--s1) var(--pad) var(--s5); }
 .fold-b .rev-b { padding: 0; }
+.fold-b bdi { white-space: nowrap; }
 .how-to { display: grid; gap: var(--s3); counter-reset: how; }
 .how-to li { counter-increment: how; display: grid; grid-template-columns: 26px 1fr; gap: var(--s3); line-height: var(--lh-body); }
 .how-to li::before { content: counter(how); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--wash); color: var(--accent); font-size: var(--fs-label); font-weight: var(--fw-strong); }

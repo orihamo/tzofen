@@ -66,7 +66,7 @@
   /* ---------- what this device remembers ---------- */
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   const O = v => v && typeof v === "object" && !Array.isArray(v) ? v : {}, A = v => Array.isArray(v) ? v : [];
-  const S = (s => ({ poll: O(s.poll).at ? s.poll : null, later: A(s.later).slice(-3), since: s.since || O(s.poll).at || A(s.later)[0] || Object.keys(O(s.days)).sort()[0] || today(), pick: typeof s.pick === "string" ? s.pick : "", kit: typeof s.kit === "string" ? s.kit : "", full: s.full === true, dark: s.dark === true, size: s.size === 1 || s.size === 2 ? s.size : 0, q: O(s.q), l: O(s.l), days: O(s.days), run: s.run || null, mock: s.mock || null, mocks: A(s.mocks).slice(0, 10) }))(O(read(STORE)));
+  const S = (s => ({ poll: O(s.poll).at ? s.poll : null, later: A(s.later).slice(-3), since: s.since || O(s.poll).at || A(s.later)[0] || Object.keys(O(s.days)).sort()[0] || today(), pick: typeof s.pick === "string" ? s.pick : "", kit: typeof s.kit === "string" ? s.kit : "", gem: typeof s.gem === "string" ? s.gem : "", full: s.full === true, dark: s.dark === true, size: s.size === 1 || s.size === 2 ? s.size : 0, q: O(s.q), l: O(s.l), days: O(s.days), run: s.run || null, mock: s.mock || null, mocks: A(s.mocks).slice(0, 10) }))(O(read(STORE)));
   function save() { try { localStorage.setItem(STORE, JSON.stringify({ v: 1, ...S })); } catch (e) {} }
   function prog(lid) { const p = O(S.l[lid]); return S.l[lid] = { s: p.s | 0, c: O(p.c), g: O(p.g), done: p.done || "", at: p.at || 0 }; }
   const learned = lid => !!(S.l[lid] && S.l[lid].done);
@@ -759,7 +759,7 @@
 
   /* ---------- AI ----------
      Two ways. Ask about one class: the class goes to the clipboard with a request, for any AI, nothing to install. Or give the AI the whole guide: a skill for Claude,
-     files for Gemini and ChatGPT. The files are locked like the classes and leave the site only from here. */
+     another one for Gemini, files for ChatGPT. The files are locked like the classes and leave the site only from here. */
   const AIS = [["Gemini", "https://gemini.google.com/app"], ["Claude", "https://claude.ai/new"], ["ChatGPT", "https://chatgpt.com/"]];
   const ASKS = [["explain", "l-lightbulb", "להסביר לי", "הסבר פשוט, רעיון אחר רעיון, עם דוגמאות", "תסביר לי את השיעור בעברית פשוטה, רעיון אחר רעיון. אחרי כל רעיון תעצור ותשאל אם הבנתי."],
     ["quiz", "l-list-checks", "לבחון אותי", "שאלה אחת בכל פעם, עם הסבר", "תבחן אותי על השיעור: 8 שאלות אמריקאיות, אחת בכל פעם. תחכה לתשובה שלי, ורק אז תגיד מה נכון ולמה. בסוף תגיד לי על מה כדאי לחזור."],
@@ -831,17 +831,21 @@
     const last = list.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0]; if (last) sel.value = last.id;
     const go1 = btn("לבחור מה לשאול", () => begin(go1, async () => askAI(await lesson(sel.value))), "primary");
     const zip = K && K.files.find(f => f.key === "skill"), files = K ? K.files.filter(f => f.key !== "skill") : [], gen = files.find(f => f.key === "tzofen"), of = files.filter(f => f.key !== "tzofen");
-    const old = zip && S.kit && S.kit !== K.mark, had = () => { S.kit = K.mark; save(); };
+    const old = zip && S.kit && S.kit !== K.mark, had = () => { S.kit = K.mark; save(); }, G = K && K.gemini, oldG = G && S.gem && S.gem !== G.file, hadG = () => { S.gem = G.file; save(); };
     const pack = () => h("div", { class: "stack-s" }, gen && kitBtn(gen, "הקובץ הכללי", "wide"), h("p", { class: "sub" }, "ועוד קובץ לכל קורס שרוצים:"), h("div", { class: "row files" }, of.map(f => kitBtn(f, (course(f.key).short || course(f.key).name), "small"))));
     return h("div", { class: "page ai" }, h("header", {}, h("h1", {}, "AI שמכיר את הקורסים שלכם"), h("p", { class: "sub" }, "לשאול על שיעור, להתכונן למבחן, ולהשתמש ב-AI טוב יותר בכלל.")),
       h("section", { class: "card pad stack-s" }, h("h2", {}, "הכי מהיר: לשאול על שיעור"), h("p", {}, "אין מה להתקין. השיעור מועתק עם בקשה מוכנה, ומדביקים אותו בכל AI."), last ? [h("label", { class: "sub", for: "ai-lesson" }, "על איזה שיעור?"), sel, go1] : null),
       K ? h("section", {}, h("h2", { class: "over" }, "לתת ל-AI את כל החומר"), h("p", { class: "sub pad-x" }, "עושים את זה פעם אחת. אחר כך ה-AI מכיר את כל השיעורים, מה כל מרצה אמר על המבחן, ומה יש להגיש. עודכן ב-", num(Core.dm(K.date)), "."),
         old ? h("p", { class: "card pad new-kit" }, ic("l-refresh-cw"), "יש גרסה חדשה של המדריך ל-Claude מאז שהורדתם.") : null,
+        oldG ? h("p", { class: "card pad new-kit" }, ic("l-refresh-cw"), "יש גרסה חדשה של המדריך ל-Gemini מאז שהורדתם.") : null,
         h("div", { class: "card folds" },
-          fold("l-book-open-text", "Gemini", K.gem ? "כפתור אחד, ומתעדכן לבד" : "צ'אט מוכן שבונים פעם אחת", K.gem ? [h("p", {}, "פותחים את העוזר של צופן ושואלים. הוא קורא את הקבצים מהדרייב של הכיתה, ולכן תמיד יש לו את הגרסה האחרונה."), h("a", { class: "btn primary", href: K.gem, target: "_blank", rel: "noopener noreferrer" }, "לפתוח את העוזר", ic("l-external-link"))]
-            : [steps(["מורידים את הקובץ הכללי ואת הקבצים של הקורסים.", ["ב-", en("gemini.google.com"), " פותחים Gem חדש."], "מצרפים את הקבצים בחלק של הידע, ושומרים."]), pack()], true),
+          K.gem || G ? fold("l-book-open-text", "Gemini", K.gem ? "כפתור אחד, ומתעדכן לבד" : "מדריך שמותקן בחשבון שלכם", K.gem ? [h("p", {}, "פותחים את העוזר של צופן ושואלים. הוא קורא את הקבצים מהדרייב של הכיתה, ולכן תמיד יש לו את הגרסה האחרונה."), h("a", { class: "btn primary", href: K.gem, target: "_blank", rel: "noopener noreferrer" }, "לפתוח את העוזר", ic("l-external-link"))]
+            : [steps(["מורידים את הקובץ במחשב. לא פותחים אותו.", ["ב-", en("gemini.google.com"), " לוחצים על ", en("Customize"), ", ושם על ", en("Skills"), "."], ["לוחצים על ", en("Create"), " ואז על ", en("Upload"), ", בוחרים את הקובץ ולוחצים שוב על ", en("Create"), ". זה לוקח בערך חצי דקה."], ["פותחים צ'אט חדש, כותבים @ או /, בוחרים ", en("tzofen-biu"), " ושואלים."]]),
+              h("p", { class: "sub" }, "צריך חשבון ", en("Google"), " פרטי, לא של האוניברסיטה. ניסינו בחשבון ", en("Pro"), " באנגלית, ובחשבון אחר זה יכול להיראות אחרת. יצאה שגיאה? שואלים שוב."),
+              h("p", { class: "sub" }, "כבר מותקן ויצאה גרסה חדשה? פותחים את ", en("tzofen-biu"), " ב-", en("Skills"), ", לוחצים על ", en("More options"), " ואז על ", en("Replace skill"), "."),
+              kitBtn(G, oldG ? "להוריד את הגרסה החדשה" : "להוריד ל-Gemini", "wide", hadG)], true) : null,
           fold("l-puzzle", "Claude", "מדריך שמותקן בחשבון שלכם", [steps(["מורידים את הקובץ במחשב. לא פותחים אותו.", ["גוררים אותו לצ'אט חדש ב-", en("Claude"), ", כותבים \"תתקין לי את הפלאגין הזה\" ושולחים."], ["כשמופיע ", en("Save plugin"), ", לוחצים עליו."], "פותחים צ'אט חדש ושואלים כרגיל."]), h("p", { class: "sub" }, "לא הופיע הכפתור? ב-", en("Claude"), " נכנסים אל ", en("Customize"), ", משם ", en("Skills"), ", לוחצים על + ובוחרים ", en("Upload a skill"), "."), zip && kitBtn(zip, old ? "להוריד את הגרסה החדשה" : "להוריד ל-Claude", "wide", had)]),
-          fold("l-message-circle", "ChatGPT", "מצרפים קבצים לשיחה", [steps(["מורידים את הקובץ הכללי ואת הקובץ של הקורס.", "בשיחה חדשה לוחצים על + ומצרפים את שניהם.", "שואלים. כדאי לשמור את השיחה ולחזור אליה."]), K.gem ? pack() : h("p", { class: "sub" }, "הקבצים הם אותם קבצים שמופיעים למעלה, ב-Gemini.")])),
+          fold("l-message-circle", "ChatGPT", "מצרפים קבצים לשיחה", [steps(["מורידים את הקובץ הכללי ואת הקובץ של הקורס.", "בשיחה חדשה לוחצים על + ומצרפים את שניהם.", "שואלים. כדאי לשמור את השיחה ולחזור אליה."]), pack()])),
         h("div", { class: "card pad stack-s can" }, h("h3", {}, "מה אפשר לבקש ממנו"), h("ul", { class: "ilist" }, CAN.map(([i, t]) => h("li", {}, ic(i), h("span", { text: t })))))) : null,
       h("section", {}, h("h2", { class: "over" }, "איך להוציא מ-AI יותר"), h("div", { class: "card folds" },
         fold("l-layout-grid", "איזה כלי מתאים למה", null, h("ul", { class: "pairs" }, TOOLS.map(([w, t]) => h("li", {}, h("span", { text: w }), h("b", {}, en(t)))))),

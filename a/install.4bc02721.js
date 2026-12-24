@@ -13,12 +13,13 @@ function open(){
   return gate;
 }
 async function index(){ const G=await open(); if (!IX) IX=await G.index(); paint(); return IX }
-const kit=()=>IX && IX.kit, file=k=>kit() && kit().files.find(f=>f.key===k);
+const kit=()=>IX && IX.kit, file=k=>kit() && (k==="gemini" ? kit().gemini : kit().files.find(f=>f.key===k));
 
 function paint(){
-  const f=file("skill"); if (!f) return;
+  const f=file("skill"), g=file("gemini"), day=(f,date)=>{ const [,m,d]=date.split("-"); return `${kb(f.size)} · עודכן ב-${+d}.${+m}` }; if (!f) return;
   for (const e of document.querySelectorAll("[data-ai-size]")) e.textContent=" · "+kb(f.size);
-  for (const e of document.querySelectorAll("[data-ai-date]")) { const [,m,d]=kit().date.split("-"); e.textContent=`${kb(f.size)} · עודכן ב-${+d}.${+m}` }
+  for (const e of document.querySelectorAll("[data-ai-date]")) e.textContent=day(f,kit().date);
+  for (const e of document.querySelectorAll("[data-ai-gem]")) e.textContent=g ? day(g,g.date) : "";
 }
 
 const dlg=document.createElement("dialog"); dlg.id="ai"; dlg.setAttribute("aria-labelledby","ai-title");
@@ -26,6 +27,7 @@ dlg.innerHTML=`<div class="set"><div class="sheet-h"><h2 id="ai-title" tabindex=
 document.body.append(dlg);
 const row=(name,sub,key,main)=>`<div class="ai-f">${ICON}<p>${name}<small>${sub}</small></p><button type="button" class="btn${main?" primary":""}" data-ai-get="${key}">הורדה</button></div>`;
 const zip=()=>row(`<b>${en("tzofen-biu.zip")}</b>`,`<span data-ai-date></span>`,"skill",true);
+const PC=phone?`<p class="ai-pc">מתקינים במחשב. פתחו שם את היום ומחר, והורידו משם את הקובץ.</p>`:"";
 const steps=l=>`<ol class="ai-s">${l.map(t=>`<li><span>${t}</span></li>`).join("")}</ol>`;
 function files(){
   const K=kit(); if (!K) return "";
@@ -34,11 +36,14 @@ function files(){
     <div class="ai-f">${ICON}<p><select id="ai-course" aria-label="קורס">${L.map(c=>`<option value="${esc(c.key)}">${esc(c.short||c.name)}</option>`).join("")}</select></p><button type="button" class="btn primary" data-ai-get="course">הורדה</button></div></div>`;
 }
 const HOW={
-  claude:{t:"התקנה ב-Claude", b:()=>(phone?`<p class="ai-pc">מתקינים במחשב. פתחו שם את היום ומחר, והורידו משם את הקובץ.</p>`:"")+`<div class="ai-c">${zip()}</div>`+
+  claude:{t:"התקנה ב-Claude", b:()=>PC+`<div class="ai-c">${zip()}</div>`+
     steps(["מורידים את הקובץ במחשב. לא פותחים אותו.",`גוררים אותו לצ'אט חדש ב-${en("Claude")}, כותבים <q>תתקין לי את הפלאגין הזה</q> ושולחים.`,`כשמופיע ${en("Save plugin")}, לוחצים עליו.`,"פותחים צ'אט חדש ושואלים כרגיל."])+
     `<p class="hint">לא הופיע הכפתור? ב-${en("Claude")} נכנסים אל ${en("Customize")}, משם ${en("Skills")}, לוחצים על + ובוחרים ${en("Upload a skill")}.</p>`},
   chatgpt:{t:"צופן ב-ChatGPT", b:()=>files()+steps(["מורידים את הקובץ הכללי ואת הקובץ של הקורס.","בשיחה חדשה לוחצים על + ומצרפים את שניהם.","שואלים. כדאי לשמור את השיחה ולחזור אליה."])},
-  gemini:{t:"צופן ב-Gemini", b:()=>files()+steps(["מורידים את הקובץ הכללי ואת הקבצים של הקורסים.",`ב-${en("gemini.google.com")} פותחים ${en("Gem")} חדש.`,"מצרפים את הקבצים בחלק של הידע, ושומרים."])}
+  gemini:{t:"צופן ב-Gemini", b:()=>kit() && !file("gemini") ? `<p class="ai-pc">הקובץ ל-${en("Gemini")} עוד לא מוכן. בינתיים אפשר לעבוד עם ${en("Claude")} או ${en("ChatGPT")}.</p>` :
+    PC+`<div class="ai-c">${row(`<b>${en("tzofen-biu-gemini.zip")}</b>`,`<span data-ai-gem></span>`,"gemini",true)}</div>`+
+    steps(["מורידים את הקובץ במחשב. לא פותחים אותו.",`ב-${en("gemini.google.com")} לוחצים על ${en("Customize")}, ושם על ${en("Skills")}.`,`לוחצים על ${en("Create")} ואז על ${en("Upload")}, בוחרים את הקובץ ולוחצים שוב על ${en("Create")}. זה לוקח בערך חצי דקה.`,`פותחים צ'אט חדש, כותבים @ או /, בוחרים ${en("tzofen-biu")} ושואלים.`])+
+    `<p class="hint">צריך חשבון ${en("Google")} פרטי, לא של האוניברסיטה. ניסינו בחשבון ${en("Pro")} באנגלית, ובחשבון אחר זה יכול להיראות אחרת. יצאה שגיאה? שואלים שוב.</p>`}
 };
 const LOCK=`<div class="ai-lock"><p>הקובץ נפתח רק מהקישור של הקבוצה בוואטסאפ. מדביקים אותו פעם אחת, והכול נפתח.</p><button type="button" class="btn primary" data-ai-key>הדבקת הקישור</button></div>`;
 const NET="לא הצלחנו להגיע לקובץ. בדקו את החיבור ונסו שוב.";

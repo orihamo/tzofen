@@ -3638,18 +3638,18 @@ UID:dl-20261117-cyber-52@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261117T180000
 DTEND;TZID=Asia/Jerusalem:20261117T180000
-SUMMARY:הגשה: מבוא לסייבר: בוחן: Stuxnet והמצב 15 ש
- נים אחרי הגילוי
+SUMMARY:מבוא לסייבר: בוחן: Stuxnet והמצב 15 שנים א
+ חרי הגילוי
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/quiz/view.php?id=3288960
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: מבוא לסייבר: בוחן: Stuxnet וה
+DESCRIPTION:נסגר מחר: מבוא לסייבר: בוחן: Stuxnet וה
  מצב 15 שנים אחרי הגילוי
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: מבוא לסייבר: בוחן
+DESCRIPTION:נסגר בעוד שעתיים: מבוא לסייבר: בוחן
  : Stuxnet והמצב 15 שנים אחרי הגילוי
 TRIGGER:-PT2H
 END:VALARM
@@ -3727,18 +3727,18 @@ UID:dl-20261215-cyber-64@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261215T180000
 DTEND;TZID=Asia/Jerusalem:20261215T180000
-SUMMARY:הגשה: מבוא לסייבר: בוחן על "מבט בינתחו
- מי על אתגרי הביטחון בעידן המידע"
+SUMMARY:מבוא לסייבר: בוחן על "מבט בינתחומי על 
+ אתגרי הביטחון בעידן המידע"
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/quiz/view.php?id=3282860
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: מבוא לסייבר: בוחן על "מבט 
+DESCRIPTION:נסגר מחר: מבוא לסייבר: בוחן על "מבט 
  בינתחומי על אתגרי הביטחון בעידן המידע"
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: מבוא לסייבר: בוחן
+DESCRIPTION:נסגר בעוד שעתיים: מבוא לסייבר: בוחן
   על "מבט בינתחומי על אתגרי הביטחון בעידן 
  המידע"
 TRIGGER:-PT2H
@@ -3764,19 +3764,18 @@ UID:dl-20261215-x-38@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261215T212500
 DTEND;TZID=Asia/Jerusalem:20261215T212500
-SUMMARY:הגשה: ביטחון לאומי - בוחן (סבב לפי שם מ
- שפחה)
+SUMMARY:ביטחון לאומי - בוחן (סבב לפי שם משפחה)
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/forum/discuss.php?d=1166
  499
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: ביטחון לאומי - בוחן (סבב ל
+DESCRIPTION:נסגר מחר: ביטחון לאומי - בוחן (סבב ל
  פי שם משפחה)
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: ביטחון לאומי - בו
+DESCRIPTION:נסגר בעוד שעתיים: ביטחון לאומי - בו
  חן (סבב לפי שם משפחה)
 TRIGGER:-PT2H
 END:VALARM
@@ -3786,18 +3785,18 @@ UID:dl-20261222-cyber-42@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261222T180000
 DTEND;TZID=Asia/Jerusalem:20261222T180000
-SUMMARY:הגשה: מבוא לסייבר: בוחן: בינה מלאכותי
- ת בשדה הקרב
+SUMMARY:מבוא לסייבר: בוחן: בינה מלאכותית בשדה
+  הקרב
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/quiz/view.php?id=3287219
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: מבוא לסייבר: בוחן: בינה מל
+DESCRIPTION:נסגר מחר: מבוא לסייבר: בוחן: בינה מל
  אכותית בשדה הקרב
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: מבוא לסייבר: בוחן
+DESCRIPTION:נסגר בעוד שעתיים: מבוא לסייבר: בוחן
  : בינה מלאכותית בשדה הקרב
 TRIGGER:-PT2H
 END:VALARM
@@ -3807,17 +3806,17 @@ UID:dl-20261222-cyber-30@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261222T180000
 DTEND;TZID=Asia/Jerusalem:20261222T180000
-SUMMARY:הגשה: מבוא לסייבר: בוחן על דו"ח APT1
+SUMMARY:מבוא לסייבר: בוחן על דו"ח APT1
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/quiz/view.php?id=3287224
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: מבוא לסייבר: בוחן על דו"ח A
+DESCRIPTION:נסגר מחר: מבוא לסייבר: בוחן על דו"ח A
  PT1
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: מבוא לסייבר: בוחן
+DESCRIPTION:נסגר בעוד שעתיים: מבוא לסייבר: בוחן
   על דו"ח APT1
 TRIGGER:-PT2H
 END:VALARM
@@ -3904,6 +3903,27 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:dl-20270221-nego-41@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;TZID=Asia/Jerusalem:20270221T180000
+DTEND;TZID=Asia/Jerusalem:20270221T180000
+SUMMARY:מועד ב': ניהול משא ומתן: בחינה בחומר ס
+ גור
+DESCRIPTION:מקור: לו"ז צופן
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן בעוד 3 ימים: מועד ב': ניהול משא 
+ ומתן: בחינה בחומר סגור
+TRIGGER:-P3D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן מחר: מועד ב': ניהול משא ומתן: בח
+ ינה בחומר סגור
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:dl-20270207-stats-18@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270207T180000
@@ -3918,6 +3938,25 @@ END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:מבחן מחר: סטטיסטיקה א': מבחן
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dl-20270314-stats-27@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;TZID=Asia/Jerusalem:20270314T180000
+DTEND;TZID=Asia/Jerusalem:20270314T180000
+SUMMARY:מועד ב': סטטיסטיקה א': מבחן
+DESCRIPTION:מקור: לו"ז צופן
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן בעוד 3 ימים: מועד ב': סטטיסטיקה 
+ א': מבחן
+TRIGGER:-P3D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן מחר: מועד ב': סטטיסטיקה א': מבחן
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
@@ -3942,6 +3981,27 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:dl-20270321-cyber-41@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;TZID=Asia/Jerusalem:20270321T180000
+DTEND;TZID=Asia/Jerusalem:20270321T180000
+SUMMARY:מועד ב': מבוא לסייבר: מבחן מחצית (חלק א
+ ')
+DESCRIPTION:מקור: לו"ז צופן
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן בעוד 3 ימים: מועד ב': מבוא לסייב
+ ר: מבחן מחצית (חלק א')
+TRIGGER:-P3D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן מחר: מועד ב': מבוא לסייבר: מבחן 
+ מחצית (חלק א')
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:dl-20270307-admin-35@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270307T180000
@@ -3958,6 +4018,27 @@ BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:מבחן מחר: מבוא למינהל ומדיניות ציב
  ורית: בחינה
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dl-20270411-admin-44@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;TZID=Asia/Jerusalem:20270411T180000
+DTEND;TZID=Asia/Jerusalem:20270411T180000
+SUMMARY:מועד ב': מבוא למינהל ומדיניות ציבורית
+ : בחינה
+DESCRIPTION:מקור: לו"ז צופן
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן בעוד 3 ימים: מועד ב': מבוא למינה
+ ל ומדיניות ציבורית: בחינה
+TRIGGER:-P3D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן מחר: מועד ב': מבוא למינהל ומדינ
+ יות ציבורית: בחינה
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
@@ -3981,6 +4062,26 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:dl-20270822-cyber-34@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;TZID=Asia/Jerusalem:20270822T180000
+DTEND;TZID=Asia/Jerusalem:20270822T180000
+SUMMARY:מועד ב': מבוא לסייבר: מבחן סוף שנה
+DESCRIPTION:מקור: לו"ז צופן
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן בעוד 3 ימים: מועד ב': מבוא לסייב
+ ר: מבחן סוף שנה
+TRIGGER:-P3D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן מחר: מועד ב': מבוא לסייבר: מבחן 
+ סוף שנה
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:dl-20270711-natsec-39@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270711T180000
@@ -3998,6 +4099,28 @@ BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:מבחן מחר: יסודות הביטחון הלאומי בי
  שראל: מבחן סופי
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dl-20270829-natsec-48@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270829
+DTEND;VALUE=DATE:20270830
+TRANSP:TRANSPARENT
+SUMMARY:מועד ב': יסודות הביטחון הלאומי בישראל
+ : מבחן סופי
+DESCRIPTION:מקור: לו"ז צופן
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן בעוד 3 ימים: מועד ב': יסודות הבי
+ טחון הלאומי בישראל: מבחן סופי
+TRIGGER:-P3D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:מבחן מחר: מועד ב': יסודות הביטחון הל
+ אומי בישראל: מבחן סופי
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT

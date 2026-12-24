@@ -1719,6 +1719,7 @@ html[data-tab=dl],#tab-dl{--ta:#B84A05}
 .ai-s li::before{content:counter(ai);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--fill-3);color:var(--label);font-size:var(--fs-s);font-weight:600;font-variant-numeric:tabular-nums}
 .ai-s q{quotes:none;font-weight:600}
 .ai-s q::before{content:'"'}.ai-s q::after{content:'"'}
+#ai :is(.ai-s,.hint) bdi{white-space:nowrap}
 #ai .hint{margin-top:20px;padding:0 4px}
 #ai .err{margin:12px 4px 0;color:var(--danger);font-size:var(--fs-s);line-height:1.45}
 #ai .err:empty{display:none}

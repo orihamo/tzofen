@@ -78,13 +78,20 @@ const Gate = (() => {
   /* a locked file of the plugin/skill (K = kit of the index, f = one of its files), saved to the device. One download for all of them: the ZIP, and how
      the course files are put together out of it. A home-screen app on an iPhone has no downloads, so there it goes through the share sheet.
      -> true = saved, false = closed without saving, "tap" = it came too late for the tap that asked, and the next tap saves it at once */
-  let guide = null;
+  let guide = null, own = null;
   async function save(K, f) {
     /* whoever has the ZIP sees a small button on the home page in place of the card (kit-next, home.js) */
-    const done = () => { if (f.key === "skill") put("tz-ai-got", K.date || "1"); return true; };
-    if (!guide || guide.file !== K.file) { const k = await kit(K.file); guide = { file: K.file, zip: Uint8Array.from(atob(k.zip), c => c.charCodeAt(0)), make: k.make }; }
-    let data = guide.zip;
-    if (f.key !== "skill") { const file = Core.unzip(guide.zip); data = guide.make[f.key].map(p => typeof p === "string" ? p : dec.decode(file(p.f)).slice(p.a, p.b)).join(""); }
+    const done = () => { if (f.key === "skill" || f.key === "gemini") put("tz-ai-got", K.date || "1"); return true; };
+    const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    let data;
+    if (f.file) {   // the ZIP for Gemini has a locked file of its own
+      if (!own || own.file !== f.file) own = { file: f.file, zip: bytes((await kit(f.file)).zip) };
+      data = own.zip;
+    } else {
+      if (!guide || guide.file !== K.file) { const k = await kit(K.file); guide = { file: K.file, zip: bytes(k.zip), make: k.make }; }
+      data = guide.zip;
+      if (f.key !== "skill") { const file = Core.unzip(guide.zip); data = guide.make[f.key].map(p => typeof p === "string" ? p : dec.decode(file(p.f)).slice(p.a, p.b)).join(""); }
+    }
     const phone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (phone && navigator.canShare) {
       const file = new File([data], f.name, { type: f.type });
