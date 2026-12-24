@@ -286,8 +286,7 @@ function span(ms){
   return m%60 ? and(nHours(h), nMins(m%60)) : nHours(h);
 }
 function lateText(k){
-  return k==="exam" ? "עבר. כדאי לבדוק בלמדה אם עוד אפשר."
-    : k==="quiz" ? "נסגר. כדאי לבדוק בלמדה אם עוד אפשר."
+  return k==="quiz" ? "נסגר. כדאי לבדוק בלמדה אם עוד אפשר."
     : k==="due" ? "הזמן להגשה עבר. אם היא עדיין פתוחה בלמדה, אפשר להגיש שם."
     : "עבר.";
 }
@@ -325,7 +324,7 @@ const ICON = {
 const OPEN = new Set(), CLOSED = new Set();   // what the person opened or closed stays that way across the minute refresh
 function actionsHtml(s,hl,state){
   const out=[], over=state==="past";
-  if (s.zoom && !over) out.push(`<a class="btn${hl?" primary":""}" href="${esc(s.zoom)}" target="_blank" rel="noopener">${ICON.zoom}<span>כניסה לזום<small class="btn-sub">נפתח דרך למדה</small></span></a>`);
+  if (s.zoom && !over) out.push(`<a class="btn${hl?" primary":""}" href="${esc(s.zoom)}" target="_blank" rel="noopener">${ICON.zoom}<span>כניסה לזום${s.mine?"":`<small class="btn-sub">נפתח דרך למדה</small>`}</span></a>`);
   if (s.lemida) out.push(`<a class="btn" href="${esc(s.lemida)}" target="_blank" rel="noopener">הקורס בלמדה</a>`);
   const where = !s.zoom && (s.course.place||"");
   const b = where && (where.match(/בניין \d+/)||[])[0];
@@ -710,6 +709,7 @@ function renderWeek(now,list,dls){
   const v=document.getElementById("v-week");
   if (!S){ v.innerHTML=emptyState(); return }
   const ws=addDays(weekStart(now.date),7*WEEK_OFF);
+  dls=dls.concat(dls.filter(x=>x.bdate).map(x=>Object.assign({},x,{date:x.bdate,time:x.btime||"",label:"מועד ב': "+x.label,bdate:""})));   // the second date of a test has its own day here
   const P0=plan(list), P=Object.assign({}, P0, {focus:new Set()});   // today's live and next rows are open on Today; here they start closed, so the card is not shown twice
   let ag="", past="", pastIdx=[];
   const ended = ws>END_DATE && !dls.some(x=>x.date>=ws && x.date<=addDays(ws,6));
@@ -1000,14 +1000,15 @@ function lessonOf(g){
   const d=g[4] || (dt ? `${dt[3]||(+dt[2]>=9?y:y+1)}-${p2(dt[2])}-${p2(dt[1])}` : ""), bare=dt ? name.slice(0,dt.index) : name;
   const m=bare.match(/^(שיעור|מפגש) 0*(\d+) - (.*)$/), r=!m && bare.match(/^הקלט\S*(?: זום)? - (.*)$/);
   const n=m?m[1]+" "+m[2]:r?"הקלטה":"";
-  return {d, n, tag:[n, d?dm(d):""].filter(Boolean).join(", "), t:m?m[3]:r?r[1]:bare};
+  return {d, n, tag:[n, d?dm(d)+(d<addDays(DATA.semester.from,-30)?"."+d.slice(0,4):""):""].filter(Boolean).join(", "), t:m?m[3]:r?r[1]:bare};
 }
 const fileRank = f => /פורמט ישן|גרסה/.test(f[0]) ? 3 : /^סיכום( פשוט)?$/.test(f[0]) ? 0 : f[1]==="pdf" && (f[3]||[]).some(Boolean) ? 1 : 2;
 const mainFile = g => g[3].slice().sort((a,b)=>fileRank(a)-fileRank(b))[0];
 function versionOf(k,f,v){ const i=(f[3]||[]).indexOf(v), e=i<0 ? null : libExact(k,(f[4]||[])[i]); return e && e.exact==="file" ? e.href : "" }
 function lessonRows(k,all){   // all = [date, row] for the list of every course, with the name of the course
-  return filesOf(k).filter(g=>g[0]==="summaries" && g[3].length).map(g=>({g, l:lessonOf(g)}))
-    .sort((a,b)=>b.l.d.localeCompare(a.l.d) || b.g[2]-a.g[2]).map(({g,l})=>{
+  let top=""; const no=r=>+(r.l.n.match(/\d+/)||[0])[0], rs=filesOf(k).filter(g=>g[0]==="summaries" && g[3].length).map(g=>({g, l:lessonOf(g)})).sort((a,b)=>no(a)-no(b));
+  for (const r of rs) r.at = no(r) ? (top = r.l.d>top ? r.l.d : top) : r.l.d;
+  return rs.sort((a,b)=>b.at.localeCompare(a.at) || no(b)-no(a) || b.g[2]-a.g[2]).map(({g,l})=>{
       const f=mainFile(g), one=libExact(k,(f[4]||[])[0]), folder=one?one.href:libHref(k,g[2],"summaries");
       let b=["נייד","מחשב"].map(v=>[versionOf(k,f,v),v]).filter(x=>x[0]);
       if (!b.length && folder) b=[[folder, one && one.exact==="file" ? "פתיחת הסיכום" : "לתיקיית השיעור"]];
@@ -1022,7 +1023,7 @@ function filesHtml(k,now){
   if (!all.length || !libReady()) return "";
   return `<details class="lib-c" data-lib="${esc(k)}"${on?" open":""}><summary><h2 class="lib-cn">כל הקבצים</h2><span class="lib-cm">${all.length===1?"קובץ אחד":all.length+" קבצים"}${fresh?`<span class="tag"><span class="sr">, </span>${fresh===1?"חדש אחד":fresh+" חדשים"}</span>`:""}</span></summary><div class="lib-b">${on?filesBody(k,now):""}</div></details>`;
 }
-function filesBody(k,now){ return `<p class="lib-note">הרשימה נכון ל-<span class="num">${dm(DATA.built||now.date)}</span>. לחיצה פותחת את הקובץ בדרייב, או את התיקייה שלו.</p>`+libBody(k,filesOf(k),now) }
+function filesBody(k,now){ return `<p class="lib-note">הרשימה נכון ל-<span class="num">${dm(DATA.built||now.date)}</span>. לחיצה פותחת את הקובץ בדרייב, או את התיקייה שלו.${isLauren(k)?" הקבצים הם של הקבוצה של אביחי.":""}</p>`+libBody(k,filesOf(k),now) }
 document.getElementById("c-body").addEventListener("toggle",e=>{
   const d=e.target, k=d.dataset&&d.dataset.lib; if (!k) return;
   if (d.open) FILES_OPEN.add(k); else { FILES_OPEN.delete(k); return }
@@ -1030,27 +1031,28 @@ document.getElementById("c-body").addEventListener("toggle",e=>{
 },true);
 function lockedNote(){
   if (libReady() || VAULT_WAIT) return "";
-  return `<div class="lib-note lib-lock"><p>הסיכומים, הקבצים וחומרי הכיתה נפתחים מהקישור של הקבוצה בוואטסאפ, זה שיש בסופו <bdi class="ltr-run" dir="ltr" lang="en">#d=</bdi> ואחריו אותיות ומספרים. הדביקו אותו פעם אחת והם יופיעו כאן.</p><button type="button" class="btn primary" data-open-set>הדבקת הקישור</button></div>`;
+  return `<div class="lib-note lib-lock"><p>הסיכומים, הקבצים וחומרי הכיתה נפתחים מהקישור של הקבוצה בוואטסאפ, זה שיש בסופו <bdi class="ltr-run" dir="ltr" lang="en">#d=</bdi> ואחריו אותיות ומספרים. הדביקו אותו פעם אחת והם יופיעו כאן.</p><button type="button" class="btn primary" data-open-set="link">הדבקת הקישור</button></div>`;
 }
 
 function recentRows(keys){
   const out=[], wide=matchMedia("(min-width:900px)").matches;
   for (const k of keys.concat("")){
-    for (const x of linksOf(k)) if (x.d && x.k!=="site" && !isOfficial(x)) out.push([x.d, linkRow(x,{course:k?esc(shortOf(k)):"", date:true})]);
+    const nth={}, add=(d,h)=>out.push([d,h,nth[d]=(nth[d]||0)+1]);   // the how-manieth of this course on that day: the courses of one day take turns
+    for (const x of linksOf(k)) if (x.d && x.k!=="site" && !isOfficial(x)) add(x.d, linkRow(x,{course:k?esc(shortOf(k)):"", date:true}));
     if (libReady()) for (const g of filesOf(k)) for (const f of g[0]==="summaries" ? [mainFile(g)] : g[3]){
       if (!f || fileRank(f)===3) continue;
       const own=g[0]==="summaries", l=own?lessonOf(g):null, one=libExact(k,(f[4]||[])[0]);
       const href=versionOf(k,f,wide?"מחשב":"נייד") || (one?one.href:libHref(k,g[2],g[0])); if (!href) continue;
-      out.push([f[2], hubRow({href, t:own?l.t:f[0], s:[esc(shortOf(k)), own?esc(l.n):"", esc(LIB_EXT[f[1]]||String(f[1]).toUpperCase()), dm(f[2])]})]);
+      add(f[2], hubRow({href, t:own?l.t:f[0], s:[esc(shortOf(k)), own?esc(l.n):"", esc(LIB_EXT[f[1]]||String(f[1]).toUpperCase()), dm(f[2])]}));
     }
   }
-  return out.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6).map(x=>x[1]);
+  return out.sort((a,b)=>b[0].localeCompare(a[0]) || a[2]-b[2]).slice(0,6).map(x=>x[1]);
 }
 function findHtml(now){
-  const names=k=>courseNameOf(k)||k, q=LIB_Q.trim().toLowerCase(), hits=[];
-  for (const k of new Set([...C_ORDER.mine, ...C_ORDER.others, "", ...Object.keys(DATA.links), ...Object.keys(CLASS_LINKS)])) for (const x of linksOf(k)) if ((x.t+" "+x.s+" "+names(k)).toLowerCase().includes(q)) hits.push(linkRow(x,{course:k?esc(shortOf(k)):"", date:true}));
+  const names=k=>courseNameOf(k)||k, low=s=>s.toLowerCase().replace(/(^|\D)0+(?=\d)/g,"$1"), q=low(LIB_Q.trim()), hits=[];   // "שיעור 3" is also "שיעור 03"
+  for (const k of new Set([...C_ORDER.mine, ...C_ORDER.others, "", ...Object.keys(DATA.links), ...Object.keys(CLASS_LINKS)])) for (const x of linksOf(k)) if (low(x.t+" "+x.s+" "+names(k)).includes(q)) hits.push(linkRow(x,{course:k?esc(shortOf(k)):"", date:true}));
   const links=hits.length; let n=links;
-  for (const k of [...C_ORDER.mine, ...C_ORDER.others]) for (const g of filesOf(k)) for (const f of g[3]) if ((f[0]+" "+g[1]+" "+names(k)).toLowerCase().includes(q)){
+  for (const k of [...C_ORDER.mine, ...C_ORDER.others]) for (const g of filesOf(k)) for (const f of g[3]) if (low(f[0]+" "+g[1]+" "+names(k)).includes(q)){
     if (++n<=60) hits.push(libRow(k,g[2],f,now,g[0],`${names(k)}${g[1]?" · "+libGroupName(g[1]):""}`));
   }
   if (!n) return `<p class="clear">לא נמצא כלום עבור "${esc(LIB_Q.trim())}". אפשר לנסות מילה קצרה יותר.</p>`;
@@ -1081,7 +1083,7 @@ function allPage(now,sess,dls,day){
   const t=Date.now(), rows=C_ORDER.mine.map(k=>{
     const s=sess.find(x=>x.key===k && !x.mine && x.endMs>t), x=dls.find(x=>x.course===k && isTest(x) && dueAt(x).getTime()>t);
     return {at:Math.min(s?s.startMs:Infinity, x?dueAt(x).getTime():Infinity), h:hubRow({pick:k, apart:true, t:courseNameOf(k), fresh:!!s && PREP_NEW.has(k+"|"+s.date),
-      s:[s ? s.startMs<=t ? "השיעור מתקיים עכשיו" : `השיעור הבא: ${day(s.date)} · ${s.start}` : 'אין שיעורים נוספים בלו"ז', x ? `${dlKind(x)==="exam"?"המבחן הבא":"הבוחן הבא"}: ${DAYS[wday(x.date)]} ${dm(x.date)}` : ""]})};
+      s:[s ? s.startMs<=t ? "השיעור מתקיים עכשיו" : `השיעור הבא: ${day(s.date)} · ${s.start}` : 'אין שיעורים נוספים בלו"ז', x ? `${nextTest(x)}: ${DAYS[wday(x.date)]} ${dm(x.date)}` : ""]})};
   }).sort((a,b)=>a.at-b.at || 0);
   const sites=learnRows("").concat(C_ORDER.mine.flatMap(k=>sitesOf(k).map(x=>linkRow(x,{course:x.t.includes(shortOf(k))?"":esc(shortOf(k))}))));
   const others=C_ORDER.others.length ? `<details class="hub-more" data-k="others"><summary>קורסים שלא סימנתם (${C_ORDER.others.length})${ICON.chev}</summary>${hubList(C_ORDER.others.map(k=>hubRow({pick:k, t:courseNameOf(k)||k, s:[]})))}</details>` : "";
@@ -1327,7 +1329,7 @@ document.addEventListener("click",e=>{
   const wk=t.closest("[data-week]");
   if (wk){ const n=+wk.dataset.week; WEEK_OFF = n===0?0:WEEK_OFF+n; SEL_DAY=null; render(true); return }
   const go=t.closest("button[data-tab]"); if (go){ setTab(go.dataset.tab); return }
-  if (t.closest("[data-open-set]")){ openSetup(); return }
+  const os=t.closest("[data-open-set]"); if (os){ openSetup(os.dataset.openSet); return }
   if (t.closest("[data-park-refresh]")){ fetchParking(); return }
 });
 (function(){
@@ -1392,7 +1394,7 @@ function fill(){
   for (const k of st.off||[]){ const c=document.getElementById("c-"+k); if(c) c.checked=false }
   document.getElementById("courses-box").open = (st.off||[]).length>0; paintCourseSub();
   (st.extras||[]).forEach(extraRow);
-  document.getElementById("f-link-box").hidden = !!DRIVE_ID;
+  document.getElementById("f-link-box").hidden = !!DRIVE_ID && (VAULT_OK || VAULT_WAIT || !DATA.vault);
   const mo=document.getElementById("more-opts"), tg=document.getElementById("opts-toggle");
   document.getElementById("set-first").hidden = !!S;
   mo.hidden = !S; tg.hidden = !!S; tg.setAttribute("aria-expanded", "false");
@@ -1407,13 +1409,16 @@ function paintMoreOffer(){
 }
 document.getElementById("offer-no").onclick=()=>{ try{ localStorage.setItem(PINOFFER,"0") }catch(e){} paintMoreOffer() };
 document.getElementById("offer-yes").onclick=()=>{ try{ localStorage.setItem(PINOFFER,"0") }catch(e){} document.getElementById("more").close(); openPin() };
-function openSetup(){ fill(); calLinks(); lecturers(); document.getElementById("set-err").textContent=""; document.getElementById("copy-msg").textContent=""; document.getElementById("copy-url").hidden=true; dlg.showModal(); dlg.scrollTop=0 }
+function openSetup(to){ fill(); calLinks(); lecturers(); document.getElementById("set-err").textContent=""; document.getElementById("copy-msg").textContent=""; document.getElementById("copy-url").hidden=true; dlg.showModal(); dlg.scrollTop=0;
+  const lb=document.getElementById("f-link-box");
+  if (to==="link" && !lb.hidden){ document.getElementById("more-opts").hidden=false; document.getElementById("opts-toggle").hidden=true; lb.scrollIntoView({block:"center"}); document.getElementById("f-link").focus({preventScroll:true}) }   // "הדבקת הקישור" goes straight to the box
+}
 function read(){
   const v=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value||"";
   const extras=[...document.querySelectorAll("#f-extras .extra")].map(div=>{
     const g=s=>div.querySelector(`[id^="x-${s}-"]`).value.trim();
-    return {name:g("name"),day:g("day"),start:g("start"),end:g("end"),from:g("from"),to:g("to"),link:g("link")};
-  }).filter(x=>x.name);
+    return {name:g("name"),day:g("day"),start:g("start"),end:g("end"),from:g("from"),to:g("to"),link:g("link").replace(/^(?![a-z][a-z0-9+.-]*:)(?=\S+\.\S+$)/i,"https://")};
+  }).filter(x=>x.name||x.start||x.end||x.link);
   return {biblio:v("biblio"), terror:document.getElementById("terror-sw").checked?"yes":"no",   // the switch is the answer: off means not registered
     off:[...document.querySelectorAll("#f-courses input:not(:checked)")].map(c=>c.value),
     electives:[...document.querySelectorAll("#f-electives input:checked")].map(c=>c.value),
@@ -1422,6 +1427,7 @@ function read(){
 function check(st){
   if (!st.biblio) return "בחרו קבוצה בהדרכה ביבליוגרפית (או 'לא לוקחים').";
   for (const x of st.extras){
+    if (!x.name) return "חסר שם לקורס שהוספתם.";
     if (!x.start||!x.end) return `חסרות שעות ל"${x.name}".`;
     if (x.end<=x.start) return `שעת הסיום של "${x.name}" לפני שעת ההתחלה.`;
     if (!x.from||!x.to||x.to<x.from) return `בדקו את התאריכים של "${x.name}".`;
@@ -1429,7 +1435,7 @@ function check(st){
   }
   return "";
 }
-document.getElementById("set-form").addEventListener("submit",e=>{
+document.getElementById("set-form").addEventListener("submit",async e=>{
   e.preventDefault();
   const st=read(), err=check(st);
   document.getElementById("set-err").textContent=err;
@@ -1446,7 +1452,14 @@ document.getElementById("set-form").addEventListener("submit",e=>{
     document.getElementById("set-err").textContent = "הקישור לא מזוהה. הדביקו את הקישור מהקבוצה בוואטסאפ, או את קישור תיקיית הדרייב.";
     document.getElementById("f-link").focus(); return;
   }
-  if (pasted && !DRIVE_ID){ DRIVE_ID = pasted; try{ localStorage.setItem(DKEY, pasted) }catch(e){} showDrive(); openVault() }
+  if (pasted && !VAULT_OK){
+    const v = await decryptVault(pasted);
+    if (!v && DATA.vault){
+      document.getElementById("set-err").textContent = "הקישור הזה לא פותח את החומרים. אולי חסר בו חלק: העתיקו שוב את כל הקישור מהקבוצה.";
+      document.getElementById("f-link").focus(); return;
+    }
+    DRIVE_ID = pasted; try{ localStorage.setItem(DKEY, pasted) }catch(e){} showDrive(); if (v) applyVault(v);
+  }
   const first=!S;
   S=st; const kept=store(S); writeAddress(); dlg.close(); render(true);
   toast(kept ? "נשמר" : "לא נשמר במכשיר הזה. ההגדרות יעבדו עד שתסגרו את הדף.");
@@ -1600,7 +1613,7 @@ function ics(st){
     const dt=t=>s.date.replace(/-/g,"")+"T"+t.replace(":","")+"00";
     const desc=[s.place, s.zoom?"זום: "+s.zoom:"", s.lemida?"למדה: "+s.lemida:"", s.mine?"":"מקור: לו\"ז צופן הרשמי "+DATA.source].filter(Boolean).join("\n");
     L.push("BEGIN:VEVENT","UID:"+s.uid+"@tzofen-home","DTSTAMP:"+stamp,"DTSTART;TZID=Asia/Jerusalem:"+dt(s.start),"DTEND;TZID=Asia/Jerusalem:"+dt(s.end),
-      "SUMMARY:"+icsEsc(s.title),"LOCATION:"+icsEsc(s.zoom?"זום":(s.course.place||"")),"DESCRIPTION:"+icsEsc(desc));
+      "SUMMARY:"+icsEsc(s.course.name?s.title.replace(base(s.title),s.course.name):s.title),"LOCATION:"+icsEsc(s.zoom?"זום":(s.course.place||"")),"DESCRIPTION:"+icsEsc(desc));
     if (s.zoom) L.push("URL:"+s.zoom);
     if (st.remind>0) L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(s.title),"TRIGGER:-PT"+st.remind+"M","END:VALARM");
     L.push("END:VEVENT");
@@ -2871,17 +2884,17 @@ const T = {
   expired: "החיבור ללמדה פג. כדי להמשיך לראות את ההגשות שלכם מחברים שוב.",
   blocked: "למדה ביקשה בדיקה שהדף לא יכול לעבור, והקריאה נעצרה. אפשר לנסות שוב בעוד כמה דקות.",
   busy: "מתעדכן מלמדה...", net: "אין חיבור כרגע. מוצג מה שנשמר בפעם הקודמת.", err: "למדה לא ענתה כמו שצריך. מוצג מה שנשמר בפעם הקודמת.",
-  justNow: "מהלמדה: עודכן עכשיו", minAgo: "מהלמדה: עודכן לפני דקה", minsAgo: "מהלמדה: עודכן לפני {n} דקות", hrsAgo: "מהלמדה: עודכן לפני {n} שעות", daysAgo: "מהלמדה: עודכן לפני {n} ימים",
+  justNow: "מהלמדה: עודכן עכשיו", minAgo: "מהלמדה: עודכן לפני דקה", minsAgo: "מהלמדה: עודכן לפני {n} דקות", ago: "מהלמדה: עודכן לפני {n}",
   freshDetail: "הרשימה נקראת מהלמדה שלכם ונשמרת רק במכשיר הזה. רענון קורא שוב.",
   none: "אין מטלות, בחנים או מפגשים פתוחים בלמדה.", openIn: "בלמדה", submitted: "הוגשה", draft: "טיוטה, לא הוגשה", late: "פתוח להגשה מאוחרת", missed: "לא הוגשה", ext: "הארכה עד", gradeW: "יש ציון",
-  assign: "מטלה", quiz: "בוחן", session: "מפגש", closes: "נסגר", today: "היום", tomorrow: "מחר", inDays: "עוד {n} ימים", passed: "עבר", urgent: "דחוף",
+  assign: "מטלה", quiz: "בוחן", session: "מפגש", closes: "נסגר", today: "היום", tomorrow: "מחר", inDays: "עוד {n}", passed: "עבר", urgent: "דחוף",
   grades: "ציונים", gradesN: "{n} קורסים עם ציון עד עכשיו", gradesNone: "עדיין אין ציונים", gradesShow: "הצגת הציונים", gradesAll: "לדוח הציונים בלמדה", classHead: "של כל המחזור",
   news: "חדש מאז הפעם הקודמת", newsNone: "אין חדש מאז הפעם הקודמת",
   who: "החשבון המחובר: ", off: "ניתוק", offYes: "כן, לנתק", cancel: "ביטול", offDone: "הלמדה נותקה",
-  joining: "הקישור נבדק...", ok: "הלמדה מחוברת", badlink: "זה לא קישור של למדה. מעתיקים את הקישור שמופיע אחרי הכניסה ומדביקים אותו שלם.",
-  pageurl: "זו הכתובת של הדף בלמדה, לא הקישור שבתוכו. חוזרים לדף, ועל הקישור שמתחיל ב\"הקליקו כאן אם\" עושים קליק ימני (בטלפון לחיצה ארוכה) ובוחרים העתקת קישור.",
+  joining: "הקישור נבדק...", ok: "הלמדה מחוברת", badlink: "אין כאן קישור של למדה. חוזרים לדף ומעתיקים שוב, כמו בשלב 2.",
+  pageurl: "זו הכתובת של הדף בלמדה, לא הקישור שבתוכו. חוזרים לדף ומעתיקים כמו בשלב 2.",
   badsig: "הקישור שייך לפתיחה אחרת של למדה. לוחצים שוב על פתיחת למדה ומעתיקים את הקישור החדש.", invalidtoken: "למדה לא קיבלה את המפתח. מנסים שוב מההתחלה.",
-  network: "אין חיבור ללמדה כרגע. מנסים שוב בעוד רגע.", captcha: "למדה ביקשה בדיקה בדפדפן. פותחים את למדה, עוברים אותה ומנסים שוב.", empty: "מדביקים קודם את הקישור.",
+  network: "אין חיבור ללמדה כרגע. מנסים שוב בעוד רגע.", captcha: "למדה ביקשה בדיקה בדפדפן. פותחים את למדה, עוברים אותה ומנסים שוב.", empty: "עוד לא הועתק כלום. מתחילים משלב 2.",
   pasteFail: "אי אפשר לקרוא מהלוח כאן. מדביקים בתיבה.", calGet: "קבלת קישור ליומן", calFail: "לא הצלחנו לקבל את הקישור ליומן כרגע.", calIos: "הוספה ליומן באייפון", copy: "העתקה", copied: "הועתק", copyFail: "סמנו והעתיקו"
 };
 const MON = ["ינו'", "פבר'", "מרץ", "אפר'", "מאי", "יוני", "יולי", "אוג'", "ספט'", "אוק'", "נוב'", "דצמ'"], WD = {Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6};
@@ -2889,7 +2902,7 @@ const fmt = new Intl.DateTimeFormat("en-US", {timeZone: "Asia/Jerusalem", year: 
 function parts(unix){ const o = {}; for (const p of fmt.formatToParts(new Date(unix * 1000))) o[p.type] = p.value; return {y: +o.year, m: +o.month, d: +o.day, hm: o.hour + ":" + o.minute, wd: WD[o.weekday] || 0, key: o.year + "-" + o.month + "-" + o.day} }
 function dmS(unix){ const p = parts(unix); return String(p.d).padStart(2, "0") + "." + String(p.m).padStart(2, "0") }
 function dayDiff(unix){ const a = parts(unix), b = parts(Date.now() / 1000); return Math.round((Date.UTC(a.y, a.m - 1, a.d) - Date.UTC(b.y, b.m - 1, b.d)) / 864e5) }
-function leftText(unix){ const n = dayDiff(unix); return n < 0 ? T.passed : n === 0 ? T.today : n === 1 ? T.tomorrow : T.inDays.replace("{n}", n) }
+function leftText(unix){ const n = dayDiff(unix); return n < 0 ? T.passed : n === 0 ? T.today : n === 1 ? T.tomorrow : T.inDays.replace("{n}", nDays(n)) }
 function say(k){ const el = $("live"); if (el) el.textContent = k }
 function note(m){ typeof toast === "function" ? toast(m) : say(m) }
 let busy = false, lastErr = "", passport = "", lastState = null;
@@ -2897,7 +2910,7 @@ let busy = false, lastErr = "", passport = "", lastState = null;
 function ageText(at){
   const m = Math.floor((Date.now() - at) / 60000);
   if (m < 1) return T.justNow; if (m === 1) return T.minAgo; if (m < 60) return T.minsAgo.replace("{n}", m);
-  const h = Math.floor(m / 60); if (h < 24) return T.hrsAgo.replace("{n}", h); return T.daysAgo.replace("{n}", Math.floor(h / 24));
+  const h = Math.floor(m / 60); if (h < 24) return T.ago.replace("{n}", nHours(h)); return T.ago.replace("{n}", nDays(Math.floor(h / 24)));
 }
 function item(x){
   const t = x.kind === "session" ? (x.due || x.effective) : x.effective, p = parts(t), left = t * 1000 - Date.now(), now = Date.now() / 1000;
@@ -2976,7 +2989,7 @@ function paintSheet(){
   $("lemida-who").textContent = on ? T.who + ((s.me && s.me.fullname) || "") : "";
   $("lemida-confirm").hidden = true; $("lemida-off").hidden = false;
   $("lemida-cal-row").hidden = true; $("lemida-cal-get").hidden = false;
-  $("lemida-in").value = ""; $("lemida-join").classList.remove("primary");
+  $("lemida-in").textContent = "";
   if (!on) $("lemida-msg").textContent = s.expired ? T.expired : s.blocked ? T.blocked : "";
 }
 function openSheet(opener){
@@ -2984,6 +2997,7 @@ function openSheet(opener){
   passport = TZL.lastPassport() || TZL.newPassport();
   $("lemida-open").href = TZL.launchUrl(passport);
   $("lemida-paste").hidden = !(navigator.clipboard && navigator.clipboard.readText);
+  const os = LINK.os(); for (const el of $("lemida-steps").querySelectorAll("[data-for]")) el.hidden = el.dataset.for !== os;
   paintSheet();
   if (opener && opener.focus) dlg._opener = opener;
   dlg.showModal();
@@ -2994,17 +3008,14 @@ function join(text){
   msg.textContent = T.joining;
   const pp = passport || TZL.lastPassport() || "";
   TZL.acceptLaunchLink(v, pp).then(r => {
-    $("lemida-in").value = "";
     if (r && r.ok){ msg.textContent = ""; dlg.close(); note(T.ok); return }
-    msg.textContent = T[(r && r.reason) || "badlink"] || T.badlink;
+    const why = (r && r.reason) || "badlink"; msg.textContent = why === "badlink" && LINK.why(v) || T[why] || T.badlink;
   }, () => { msg.textContent = T.network });
 }
 if (dlg){
   dlg.addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close() });
-  $("lemida-join").onclick = () => join($("lemida-in").value);
-  $("lemida-in").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); join(e.target.value) } });
-  $("lemida-in").addEventListener("input", e => $("lemida-join").classList.toggle("primary", !!e.target.value.trim()));
-  $("lemida-paste").onclick = () => navigator.clipboard.readText().then(t => { $("lemida-in").value = t; join(t) }, () => { $("lemida-msg").textContent = T.pasteFail; $("lemida-in").focus() });
+  LINK.wire($("lemida-in"), join);
+  $("lemida-paste").onclick = () => LINK.read().then(join, () => { $("lemida-msg").textContent = T.pasteFail; $("lemida-in").focus() });
   $("lemida-off").onclick = () => { $("lemida-off").hidden = true; const c = $("lemida-confirm"); c.hidden = false; $("lemida-off-yes").focus() };
   $("lemida-off-no").onclick = () => { $("lemida-confirm").hidden = true; $("lemida-off").hidden = false; $("lemida-off").focus() };
   $("lemida-off-yes").onclick = () => { TZL.disconnect(); dlg.close(); note(T.offDone) };

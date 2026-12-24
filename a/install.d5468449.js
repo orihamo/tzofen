@@ -55,15 +55,16 @@ function show(how){
 
 async function get(b){
   const err=$(".err"), was="הורדה"; err.textContent=""; b.setAttribute("aria-busy","true"); b.textContent="רגע...";
-  let to=was;
+  let to=was; const asked=b.dataset.aiGet==="course" ? $("#ai-course").value : b.dataset.aiGet;
   try{
     if (!await index()) { draw(now); return }
-    const key=b.dataset.aiGet==="course" ? $("#ai-course").value : b.dataset.aiGet, r=await Gate.save(kit(),file(key));
+    const key=asked, r=await Gate.save(kit(),file(key));
     if (r==="tap") to="לשמירה";            // an iPhone asks for one more tap when the file took long to come
     else if (r) { to="ירד"; if (typeof toast==="function") toast(file(key).name+" ירד") }
   }catch(e){ if (e.message==="gone") IX=undefined; err.textContent=NET }   // published again meanwhile: the next tap reads the new list
-  b.removeAttribute("aria-busy"); b.textContent=to;
+  b.removeAttribute("aria-busy"); b.textContent=b.dataset.aiGet==="course" && $("#ai-course") && $("#ai-course").value!==asked ? was : to;
 }
+dlg.addEventListener("change",e=>{ if (e.target.id==="ai-course"){ const b=$('[data-ai-get="course"]'); if (!b.hasAttribute("aria-busy")) b.textContent="הורדה" } });
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-ai],[data-ai-file]"); if (!b) return;
   if (b.dataset.ai) return show(b.dataset.ai);
@@ -72,7 +73,7 @@ document.addEventListener("click",e=>{
 dlg.addEventListener("close",()=>HOME.paint());
 dlg.addEventListener("click",e=>{
   if (e.target===dlg || e.target.closest("[data-ai-x]")) return dlg.close();
-  if (e.target.closest("[data-ai-key]")) { dlg.close(); if (typeof openSetup==="function") openSetup(); return }
+  if (e.target.closest("[data-ai-key]")) { dlg.close(); if (typeof openSetup==="function") openSetup("link"); return }
   const g=e.target.closest("[data-ai-get]"); if (g) get(g);
 });
 if (box && window.IntersectionObserver) { const o=new IntersectionObserver(l=>{ if (l.some(x=>x.isIntersecting)) { o.disconnect(); if (storedDrive()) index().catch(()=>{}) } },{rootMargin:"200px"}); o.observe(box) }

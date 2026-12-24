@@ -7,7 +7,9 @@ const Core = (() => {
   function addDays(iso, n) { const [y, m, d] = iso.split("-").map(Number); return ymd(new Date(y, m - 1, d + n)); }
   function daysBetween(a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
   /* day and month; a class from another study year also says the year */
-  const dm = (iso, now) => iso.slice(8, 10) + "." + iso.slice(5, 7) + (now && Math.abs(daysBetween(iso, now)) > 300 ? "." + iso.slice(0, 4) : "");
+  /* the study year begins in October: a date from before it is said with its year */
+  const yearStart = now => (+now.slice(0, 4) - (now.slice(5, 7) < "10")) + "-10-01";
+  const dm = (iso, now) => iso.slice(8, 10) + "." + iso.slice(5, 7) + (now && (iso < yearStart(now) || Math.abs(daysBetween(iso, now)) > 300) ? "." + iso.slice(0, 4) : "");
   function shuffle(list, rnd) {
     const a = list.slice(), r = rnd || Math.random;
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }

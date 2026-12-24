@@ -1,7 +1,7 @@
 /* Study site, offline copy. Its scope is this folder only, so it never answers for היום ומחר, whose own worker sits one level up.
    Two stores: the code of this build, and the content that was opened (kept across builds, app.js drops files that left the list).
    Content is ciphertext here too. Stamped by tools/build_site.py. */
-const BUILD = "6e45eb7f", SHELL = ["./", "app.js?v=412cc9c8", "boot.js?v=f35273f3", "core.js?v=724d4989", "gate.js?v=1f97c164", "poll.js?v=3f8a63ae", "styles.css?v=df851faa", "tokens.css?v=2b770e09", "use.js?v=a3d02e02", "fonts/Heebo-hebrew.woff2", "fonts/Heebo-latin.woff2"];
+const BUILD = "16240e68", SHELL = ["./", "app.js?v=74057e51", "boot.js?v=f35273f3", "core.js?v=d300f70f", "gate.js?v=1f97c164", "poll.js?v=3f8a63ae", "styles.css?v=df851faa", "tokens.css?v=2b770e09", "use.js?v=a3d02e02", "fonts/Heebo-hebrew.woff2", "fonts/Heebo-latin.woff2"];
 const CODE = "tzofen-study-code-" + BUILD, DATA = "tzofen-study";
 const NET_MS = 3000;
 

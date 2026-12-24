@@ -77,7 +77,7 @@ UID:2026-10-16-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261016T073000
 DTEND;TZID=Asia/Jerusalem:20261016T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -85,7 +85,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -111,14 +111,14 @@ UID:2026-10-16-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261016T105000
 DTEND;TZID=Asia/Jerusalem:20261016T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -128,12 +128,10 @@ DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261016T123000
 DTEND;TZID=Asia/Jerusalem:20261016T140000
 SUMMARY:ניהול משא ומתן - מפגש 1
-LOCATION:זום
-DESCRIPTION:רק שני מפגשים בסמסטר\nזום: https://lemida.b
- iu.ac.il/mod/zoom/view.php?id=3284411\nלמדה: https://lemida.biu.ac.il/
- course/view.php?id=115923\nמקור: לו"ז צופן הרשמי https://m
- zb.biu.ac.il/node/5776
-URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3284411
+LOCATION:
+DESCRIPTION:רק שני מפגשים בסמסטר\nלמדה: https://lemida
+ .biu.ac.il/course/view.php?id=115923\nמקור: לו"ז צופן הרשמ
+ י https://mzb.biu.ac.il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:ניהול משא ומתן - מפגש 1
@@ -210,7 +208,7 @@ UID:2026-10-23-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261023T073000
 DTEND;TZID=Asia/Jerusalem:20261023T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -218,7 +216,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -244,14 +242,14 @@ UID:2026-10-23-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261023T105000
 DTEND;TZID=Asia/Jerusalem:20261023T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -275,7 +273,7 @@ UID:2026-10-30-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261030T073000
 DTEND;TZID=Asia/Jerusalem:20261030T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -283,7 +281,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -309,14 +307,14 @@ UID:2026-10-30-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261030T105000
 DTEND;TZID=Asia/Jerusalem:20261030T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -388,7 +386,7 @@ UID:2026-11-06-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261106T073000
 DTEND;TZID=Asia/Jerusalem:20261106T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -396,7 +394,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -422,14 +420,14 @@ UID:2026-11-06-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261106T105000
 DTEND;TZID=Asia/Jerusalem:20261106T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -501,7 +499,7 @@ UID:2026-11-13-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261113T073000
 DTEND;TZID=Asia/Jerusalem:20261113T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -509,7 +507,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -535,14 +533,14 @@ UID:2026-11-13-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261113T105000
 DTEND;TZID=Asia/Jerusalem:20261113T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -614,7 +612,7 @@ UID:2026-11-20-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261120T073000
 DTEND;TZID=Asia/Jerusalem:20261120T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -622,7 +620,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -648,14 +646,14 @@ UID:2026-11-20-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261120T105000
 DTEND;TZID=Asia/Jerusalem:20261120T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -727,7 +725,7 @@ UID:2026-11-27-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261127T073000
 DTEND;TZID=Asia/Jerusalem:20261127T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -735,7 +733,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -761,14 +759,14 @@ UID:2026-11-27-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261127T105000
 DTEND;TZID=Asia/Jerusalem:20261127T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -840,7 +838,7 @@ UID:2026-12-11-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261211T073000
 DTEND;TZID=Asia/Jerusalem:20261211T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -848,7 +846,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -874,14 +872,14 @@ UID:2026-12-11-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261211T105000
 DTEND;TZID=Asia/Jerusalem:20261211T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -953,7 +951,7 @@ UID:2026-12-18-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261218T073000
 DTEND;TZID=Asia/Jerusalem:20261218T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -961,7 +959,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -987,14 +985,14 @@ UID:2026-12-18-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261218T105000
 DTEND;TZID=Asia/Jerusalem:20261218T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1066,7 +1064,7 @@ UID:2026-12-25-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261225T073000
 DTEND;TZID=Asia/Jerusalem:20261225T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1074,7 +1072,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1100,14 +1098,14 @@ UID:2026-12-25-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261225T105000
 DTEND;TZID=Asia/Jerusalem:20261225T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1196,7 +1194,7 @@ UID:2027-01-01-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270101T073000
 DTEND;TZID=Asia/Jerusalem:20270101T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1204,7 +1202,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1230,14 +1228,14 @@ UID:2027-01-01-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270101T105000
 DTEND;TZID=Asia/Jerusalem:20270101T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1294,12 +1292,10 @@ DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270105T200000
 DTEND;TZID=Asia/Jerusalem:20270105T213000
 SUMMARY:ניהול משא ומתן - מפגש 2
-LOCATION:זום
-DESCRIPTION:רק שני מפגשים בסמסטר\nזום: https://lemida.b
- iu.ac.il/mod/zoom/view.php?id=3284411\nלמדה: https://lemida.biu.ac.il/
- course/view.php?id=115923\nמקור: לו"ז צופן הרשמי https://m
- zb.biu.ac.il/node/5776
-URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3284411
+LOCATION:
+DESCRIPTION:רק שני מפגשים בסמסטר\nלמדה: https://lemida
+ .biu.ac.il/course/view.php?id=115923\nמקור: לו"ז צופן הרשמ
+ י https://mzb.biu.ac.il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:ניהול משא ומתן - מפגש 2
@@ -1311,7 +1307,7 @@ UID:2027-01-08-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270108T073000
 DTEND;TZID=Asia/Jerusalem:20270108T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1319,7 +1315,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1345,14 +1341,14 @@ UID:2027-01-08-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270108T105000
 DTEND;TZID=Asia/Jerusalem:20270108T122000
-SUMMARY:הדרכה בבליוגרפית
+SUMMARY:הדרכה ביבליוגרפית
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית
+DESCRIPTION:הדרכה ביבליוגרפית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1424,7 +1420,7 @@ UID:2027-01-15-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270115T073000
 DTEND;TZID=Asia/Jerusalem:20270115T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1432,7 +1428,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1458,14 +1454,14 @@ UID:2027-01-15-1050-biblio@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270115T105000
 DTEND;TZID=Asia/Jerusalem:20270115T122000
-SUMMARY:הדרכה בבליוגרפית - סיום
+SUMMARY:הדרכה ביבליוגרפית - סיום
 LOCATION:זום
 DESCRIPTION:זום · הקבוצה של לורן · הזום בלמדה ש
  ל הקבוצה\nמקור: לו"ז צופן הרשמי https://mzb.biu.ac.
  il/node/5776
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הדרכה בבליוגרפית - סיום
+DESCRIPTION:הדרכה ביבליוגרפית - סיום
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1521,7 +1517,7 @@ UID:2027-01-22-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270122T073000
 DTEND;TZID=Asia/Jerusalem:20270122T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1529,7 +1525,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1538,7 +1534,7 @@ UID:2027-01-22-0910-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270122T091000
 DTEND;TZID=Asia/Jerusalem:20270122T104000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1546,7 +1542,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1621,7 +1617,7 @@ UID:2027-01-29-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270129T073000
 DTEND;TZID=Asia/Jerusalem:20270129T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1629,7 +1625,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1638,7 +1634,7 @@ UID:2027-01-29-0910-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270129T091000
 DTEND;TZID=Asia/Jerusalem:20270129T104000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1646,7 +1642,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1721,7 +1717,7 @@ UID:2027-02-05-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270205T073000
 DTEND;TZID=Asia/Jerusalem:20270205T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1729,7 +1725,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1738,7 +1734,7 @@ UID:2027-02-05-0910-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270205T091000
 DTEND;TZID=Asia/Jerusalem:20270205T104000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1746,7 +1742,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1821,7 +1817,7 @@ UID:2027-02-12-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270212T073000
 DTEND;TZID=Asia/Jerusalem:20270212T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1829,7 +1825,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1838,7 +1834,7 @@ UID:2027-02-12-0910-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270212T091000
 DTEND;TZID=Asia/Jerusalem:20270212T104000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1846,7 +1842,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1921,7 +1917,7 @@ UID:2027-02-19-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270219T073000
 DTEND;TZID=Asia/Jerusalem:20270219T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1929,7 +1925,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1938,7 +1934,7 @@ UID:2027-02-19-0910-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270219T091000
 DTEND;TZID=Asia/Jerusalem:20270219T104000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1946,7 +1942,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -1989,7 +1985,7 @@ UID:2027-02-26-0730-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270226T073000
 DTEND;TZID=Asia/Jerusalem:20270226T090000
-SUMMARY:מבוא למנהל ומדיניות ציבורית
+SUMMARY:מבוא למינהל ומדיניות ציבורית
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -1997,7 +1993,7 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -2006,7 +2002,7 @@ UID:2027-02-26-0910-admin@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270226T091000
 DTEND;TZID=Asia/Jerusalem:20270226T104000
-SUMMARY:מבוא למנהל ומדיניות ציבורית - סיום
+SUMMARY:מבוא למינהל ומדיניות ציבורית - סיום
 LOCATION:זום
 DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
  288267\nלמדה: https://lemida.biu.ac.il/course/view.php?id=115896\nמק
@@ -2014,7 +2010,8 @@ DESCRIPTION:זום\nזום: https://lemida.biu.ac.il/mod/zoom/view.php?id=3
 URL:https://lemida.biu.ac.il/mod/zoom/view.php?id=3288267
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:מבוא למנהל ומדיניות ציבורית - סיום
+DESCRIPTION:מבוא למינהל ומדיניות ציבורית - סיו
+ ם
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
@@ -3632,36 +3629,36 @@ TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:dl-20261125-ai-68@tzofen-home
+UID:dl-20261125-ai-55@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261125T235900
 DTEND;TZID=Asia/Jerusalem:20261125T235900
 SUMMARY:הגשה: להעלות ללמדה את מטלה 3 בבינה מלא
- כותית (עבודה עם מקורות) — הוגש 22.11
+ כותית (עבודה עם מקורות)
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33069
  39
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:הגשה מחר: להעלות ללמדה את מטלה 3 בבי
- נה מלאכותית (עבודה עם מקורות) — הוגש 22.11
+ נה מלאכותית (עבודה עם מקורות)
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:הגשה בעוד שעתיים: להעלות ללמדה את מ
- טלה 3 בבינה מלאכותית (עבודה עם מקורות) — ה
- וגש 22.11
+ טלה 3 בבינה מלאכותית (עבודה עם מקורות)
 TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:dl-20261128-biblio-75@tzofen-home
+UID:dl-20261128-ai-75@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261128T235900
 DTEND;TZID=Asia/Jerusalem:20261128T235900
 SUMMARY:הגשה: להעלות ללמדה את מטלה 4 בבינה מלא
  כותית (סוכן ביבליוגרפי). בלמדה: 29.11 00:00
-DESCRIPTION:מקור: לו"ז צופן
+DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33113
+ 06
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:הגשה מחר: להעלות ללמדה את מטלה 4 בבי
@@ -3674,30 +3671,6 @@ ACTION:DISPLAY
 DESCRIPTION:הגשה בעוד שעתיים: להעלות ללמדה את מ
  טלה 4 בבינה מלאכותית (סוכן ביבליוגרפי). בל
  מדה: 29.11 00:00
-TRIGGER:-PT2H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:dl-20261129-ai-67@tzofen-home
-DTSTAMP:20261224T000000Z
-DTSTART;TZID=Asia/Jerusalem:20261129T000000
-DTEND;TZID=Asia/Jerusalem:20261129T000000
-SUMMARY:הגשה: בינה מלאכותית ואוריינות אקדמית
- : מטלה 4 - סוכן ביבליוגרפי: להגיש כאן
-DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33113
- 06
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: בינה מלאכותית ואוריינות 
- אקדמית: מטלה 4 - סוכן ביבליוגרפי: להגיש כא
- ן
-TRIGGER:-P1D
-END:VALARM
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: בינה מלאכותית וא
- וריינות אקדמית: מטלה 4 - סוכן ביבליוגרפי: 
- להגיש כאן
 TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
@@ -3761,24 +3734,24 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:dl-20261215-x-42@tzofen-home
+UID:dl-20261215-x-38@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20261215T212500
 DTEND;TZID=Asia/Jerusalem:20261215T212500
-SUMMARY:הגשה: : 🎓 ביטחון לאומי - בוחן (סבב לפי 
- שם משפחה)
+SUMMARY:הגשה: ביטחון לאומי - בוחן (סבב לפי שם מ
+ שפחה)
 DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/forum/discuss.php?d=1166
  499
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה מחר: : 🎓 ביטחון לאומי - בוחן (ס
- בב לפי שם משפחה)
+DESCRIPTION:הגשה מחר: ביטחון לאומי - בוחן (סבב ל
+ פי שם משפחה)
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:הגשה בעוד שעתיים: : 🎓 ביטחון לאומי 
- - בוחן (סבב לפי שם משפחה)
+DESCRIPTION:הגשה בעוד שעתיים: ביטחון לאומי - בו
+ חן (סבב לפי שם משפחה)
 TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
@@ -3789,7 +3762,7 @@ DTSTART;TZID=Asia/Jerusalem:20261222T180000
 DTEND;TZID=Asia/Jerusalem:20261222T180000
 SUMMARY:הגשה: מבוא לסייבר: בוחן: בינה מלאכותי
  ת בשדה הקרב
-DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/quiz/view.php?id=3287224
+DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/quiz/view.php?id=3287219
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:הגשה מחר: מבוא לסייבר: בוחן: בינה מל
@@ -3800,6 +3773,26 @@ BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:הגשה בעוד שעתיים: מבוא לסייבר: בוחן
  : בינה מלאכותית בשדה הקרב
+TRIGGER:-PT2H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dl-20261222-cyber-30@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;TZID=Asia/Jerusalem:20261222T180000
+DTEND;TZID=Asia/Jerusalem:20261222T180000
+SUMMARY:הגשה: מבוא לסייבר: בוחן על דו"ח APT1
+DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/quiz/view.php?id=3287224
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה מחר: מבוא לסייבר: בוחן על דו"ח A
+ PT1
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה בעוד שעתיים: מבוא לסייבר: בוחן
+  על דו"ח APT1
 TRIGGER:-PT2H
 END:VALARM
 END:VEVENT

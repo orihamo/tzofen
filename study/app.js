@@ -141,8 +141,8 @@
     const t = clock().day; if (!c.exam || c.exam[0] < t) return null;
     return [c.exam[1] + ": ", num(Core.dm(c.exam[0])), ", " + inDays(Core.daysBetween(t, c.exam[0]))];
   }
-  /* by date and not by number: a recording is numbered from 101 */
-  const byDate = k => rowsOf(k).slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.n - b.n);
+  /* by date, because a recording is numbered from 101. A class never stands before one with a lower number: an online class can carry an earlier date */
+  const byDate = k => { let top = ""; const at = {}; for (const x of rowsOf(k).slice().sort((a, b) => a.n - b.n)) at[x.id] = x.n < 100 ? (top = x.date > top ? x.date : top) : x.date; return rowsOf(k).slice().sort((a, b) => at[a.id] < at[b.id] ? -1 : at[a.id] > at[b.id] ? 1 : a.n - b.n); };
   /* in one course: the class after the last one learned. Before any was learned, or when the last ones are done, the newest that is left */
   function nextIn(k) {
     const rows = byDate(k), at = rows.reduce((n, x, i) => learned(x.id) ? i : n, -1);
@@ -177,9 +177,10 @@
   const NAMES = { home: "מה לומדים היום", session: "המפגש של היום", material: "החומר", learn: "שיעור", read: "שיעור", practice: "תרגול", errors: "טעויות", mock: "לפני מבחן", exam: "בוחן דמה", review: "תוצאה", ai: "AI" };
   let route = { name: "", arg: "", q: new URLSearchParams() }, turn = 0, timer = 0, came = "";
   const scrolls = {};
+  const plain = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };   // a cut address is "not found", not an error
   function parse() {
     const [path, q] = location.hash.replace(/^#\/?/, "").split("?"), [name, arg] = path.split("/");
-    return { name: VIEWS[name] ? name : "home", arg: decodeURIComponent(arg || ""), q: new URLSearchParams(q || ""), hash: location.hash || "#home" };
+    return { name: VIEWS[name] ? name : "home", arg: plain(arg || ""), q: new URLSearchParams(q || ""), hash: location.hash || "#home" };
   }
   function go(hash, replace) {
     if (replace) { try { history.replaceState(null, "", hash); } catch (e) {} show(); }
@@ -262,7 +263,7 @@
     if (route.hash) scrolls[route.hash] = scrollY;
     if (route.name && route.hash !== location.hash) came = route.name;
     route = parse();
-    if ((S.pick || asked || route.name === "home") && route.arg && S.pick !== route.arg && PICKS.includes(route.name) && rowsOf(route.arg).length) { S.pick = route.arg; save(); }   // a link to another course moves the bar with it
+    if ((S.pick || asked || route.name === "home" || route.name === "mock") && route.arg && S.pick !== route.arg && PICKS.includes(route.name) && rowsOf(route.arg).length) { S.pick = route.arg; save(); }   // a link to another course moves the bar with it
     asked = false;
     chrome(); tools.replaceChildren();
     const slow = setTimeout(() => { if (mine === turn) paint(h("div", { class: "wait", role: "status" }, h("p", {}, "טוענים")), true); }, 180);
@@ -294,9 +295,9 @@
 
   /* ---------- a sheet over the screen ----------
      It adds one history entry, so the back button closes it; every other way out goes through the same entry. */
-  let sheetFrom = null;
+  let sheetFrom = null, sheetNo = 0;
   function openSheet(title, body, foot) {
-    sheetFrom = document.activeElement;
+    sheetFrom = document.activeElement; sheetNo++;
     sheet.replaceChildren(h("div", { class: "sh" }, h("div", { class: "sh-h" }, h("h2", { id: "sheet-t", tabindex: "-1" }, title), iconBtn("l-x", "סגירה", () => closeSheet())),
       h("div", { class: "sh-b" }, body), foot && h("div", { class: "sh-f" }, foot)));
     try { history.pushState({ sheet: 1 }, "", location.href); } catch (e) {}
@@ -305,9 +306,10 @@
   }
   function closeSheet(then) {
     if (!sheet.open) { if (then) then(); return; }
+    const no = sheetNo;
     if (then) sheet.addEventListener("close", () => setTimeout(then, 0), { once: true });
     try { history.back(); } catch (e) { sheet.close(); }
-    setTimeout(() => { if (sheet.open) sheet.close(); }, 500);
+    setTimeout(() => { if (sheet.open && no === sheetNo) sheet.close(); }, 500);   // only the sheet that was asked to close, not one that opened after it
   }
   addEventListener("popstate", () => { if (sheet.open) sheet.close(); });
   sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); });
@@ -362,13 +364,13 @@
     if (to && !RM.matches) arc[1].animate([{ strokeDasharray: "0 100" }, { strokeDasharray: to + " 100" }], { duration: 700, easing: EASE });
     return h("div", { class: "ring" }, h("span", { class: "ring-g" }, s, h("b", { class: "num", dir: "ltr" }, part + "/" + all)), h("span", {}, what));
   }
-  /* a class without a usable recording has no lesson. Said, so nobody looks for it */
+  /* a class without a transcript has no lesson, also when its recording is on the class page. Said, so nobody looks for it */
   function gaps(c) {
     const have = rowsOf(c.key).map(x => x.n).filter(n => n < 100), out = [];
     for (let i = 1; i < Math.max(0, ...have); i++) if (!have.includes(i)) out.push(i);
     if (!out.length) return null;
     const list = out.length === 1 ? c.unit + " " + out[0] : plural(c.unit) + " " + out.slice(0, -1).join(", ") + " ו-" + out[out.length - 1];
-    return h("p", { class: "sub gaps" }, list + (out.length === 1 ? " לא כאן, כי אין לו הקלטה." : " לא כאן, כי אין להם הקלטה."));
+    return h("p", { class: "sub gaps" }, list + (out.length === 1 ? " לא כאן, כי אין לו תמלול." : " לא כאן, כי אין להם תמלול."));
   }
   function cover(c, some) {
     const rows = c ? rowsOf(c.key) : IDX.lessons, did = rows.filter(x => learned(x.id)).length, now = c && nextLesson(), ex = c && examLine(c), next = c && nextLine(c);
@@ -404,7 +406,7 @@
   function offers(c) {
     const rows = c ? rowsOf(c.key) : chosen(), q = rows.reduce((a, x) => a + x.q.length, 0), to = k => c ? k + "/" + c.key : k, likes = A(O(S.poll).picks);
     const all = [["steps", "l-book-open-text", "ללמוד", many(rows.length, "שיעור אחד", c ? plural(c.unit) : "שיעורים"), "רעיון אחר רעיון, עם דוגמה מהכיתה ושאלה קצרה אחרי כל אחד.", to("#material")],
-      ["questions", "l-list-checks", "לתרגל", many(q, "שאלה אחת", "שאלות"), "אחרי כל תשובה רואים למה. מה שטעיתם בו חוזר עד שזוכרים.", c ? "#practice?course=" + c.key : "#session"],
+      ["questions", "l-list-checks", "לתרגל", many(q, "שאלה אחת", "שאלות"), "אחרי כל תשובה רואים למה. מה שטעיתם בו חוזר עד שזוכרים.", c ? "#practice?course=" + c.key : "#practice"],
       ["exam", "l-clipboard-check", "בוחן דמה", c && c.real ? c.real.n + " שאלות, " + c.real.mins + " דקות" : "עם תוצאה בסוף", c && c.real ? "בוחן במבנה שהמרצה תיאר בשיעור, עם תוצאה והסברים בסוף." : "עונים על הכול, ורק בסוף רואים תוצאה והסברים.", to("#mock")],
       ["pdf", "l-file-text", "סיכומי PDF", "סיכום לכל שיעור", "הסיכומים שלנו וגם קבצים מהסטודנטים. נפתח ב\"קורסים\" של היום ומחר.", shared(c)],
       ["ai", "l-message-square-text", "קבצים ל-AI", "AI שמכיר את השיעורים", "קובץ מוכן ל-Claude, ל-Gemini או ל-ChatGPT עם כל מה שנלמד, ומדריך קצר.", "#ai"]];
@@ -506,15 +508,17 @@
     return [h("div", { class: "row pad-x" }, link("לתרגל מכל ה" + plural(c.unit), "#practice?course=" + c.key), link("בוחן דמה בקורס", "#mock/" + c.key),
       c.site && h("a", { class: "btn", href: c.site, target: "_blank", rel: "noopener" }, "לאתר הבוחן", ic("l-arrow-up-right", "flip"))), h("ul", { class: "classes" }, byDate(c.key).reverse().map(x => classItem(x, x === now)))];
   }
+  let unfolded = null;   // the courses that are open in the list, so coming back finds the page as it was left
   function viewMaterial(r) {
     const list = shown(), cur = list.find(c => c.key === r.arg);
     if (!list.length) return h("div", { class: "page" }, h("h1", {}, "החומר"), h("p", { class: "card pad" }, "עוד אין כאן שיעורים. הם נוספים אחרי שהשיעור מתקיים."));
     const did = c => { const n = rowsOf(c.key).filter(x => learned(x.id)).length, all = rowsOf(c.key).length; return n ? "למדתם " + n + " מתוך " + all : many(all, c.unit + " אחד", plural(c.unit)); };
     if (pick()) { const c = list[0]; return h("div", { class: "page one" }, h("header", { class: "c-head" }, h("h1", {}, c.name), courseMeta(c), h("span", { class: "sub" }, did(c))), h("div", { class: "course open" }, courseBody(c, true)), legend()); }
-    return h("div", { class: "page" }, h("h1", {}, "החומר"), legend(), h("div", { class: "stack" }, list.map((c, i) => {
-      const d = h("details", { class: "course", open: cur ? c === cur : i === 0 }, h("summary", {}, h("span", { class: "c-main" }, h("span", { class: "c-name" }, c.name), courseMeta(c), h("span", { class: "sub" }, did(c))), ic("l-chevron-down", "chev")), courseBody(c));
+    if (!unfolded || (cur && !unfolded.has(cur.key))) unfolded = new Set([(cur || list[0]).key]);   // a course that is asked for opens alone
+    return h("div", { class: "page" }, h("h1", {}, "החומר"), legend(), h("div", { class: "stack" }, list.map(c => {
+      const d = h("details", { class: "course", open: unfolded.has(c.key) }, h("summary", {}, h("span", { class: "c-main" }, h("span", { class: "c-name" }, c.name), courseMeta(c), h("span", { class: "sub" }, did(c))), ic("l-chevron-down", "chev")), courseBody(c));
       /* the open course is part of the address, so "back" from a class returns to it */
-      d.addEventListener("toggle", () => { if (d.open && route.name === "material" && route.arg !== c.key) { try { history.replaceState(null, "", "#material/" + c.key); } catch (e) {} route = parse(); } });
+      d.addEventListener("toggle", () => { if (d.isConnected) unfolded[d.open ? "add" : "delete"](c.key); if (d.open && route.name === "material" && route.arg !== c.key) { try { history.replaceState(null, "", "#material/" + c.key); } catch (e) {} route = parse(); } });
       return d;
     })));
   }
@@ -761,11 +765,14 @@
     ["quiz", "l-list-checks", "לבחון אותי", "שאלה אחת בכל פעם, עם הסבר", "תבחן אותי על השיעור: 8 שאלות אמריקאיות, אחת בכל פעם. תחכה לתשובה שלי, ורק אז תגיד מה נכון ולמה. בסוף תגיד לי על מה כדאי לחזור."],
     ["catch", "l-clock", "פספסתי את השיעור", "השלמה בעשר דקות", "פספסתי את השיעור הזה. תשלים לי אותו בעשר דקות: השאלה של השיעור, הרעיונות לפי הסדר עם הדוגמאות מהכיתה, ובסוף 3 שאלות, אחת בכל פעם."],
     ["talk", "l-message-square-text", "לשאול שאלה משלי", "ה-AI יחכה לשאלה שלכם", "תקרא את השיעור, ותחכה לשאלה שלי."]];
+  /* what a figure says, in one line of text */
+  const figText = f => (f.k === "versus" ? [f.a, f.b].map(s => [s.h, A(s.lines).join(", ")]) : (f.items || [f]).map(x => [x.y, x.h, x.t, x.s])).map(p => p.filter(Boolean).join(": ")).concat(f.items && f.note || []).join(". ");
   function lessonText(L) {
     const out = ["# " + course(L.course).name + ", " + (row(L.id) || {}).label + ": " + L.title, "השאלה של השיעור: " + L.question, "הרעיון המרכזי: " + L.main];
     if (L.exam.length) out.push("", "על המבחן והמטלות:", ...L.exam.map(x => "- " + x[1]));
     L.ideas.forEach((x, i) => {
       out.push("", "## רעיון " + (i + 1) + ": " + x.title, ...x.say);
+      if (x.fig) out.push("תרשים: " + figText(x.fig));
       if (x.ex) out.push("דוגמה: " + x.ex);
       for (const s of x.solved || []) if (!x.say.includes(s)) out.push("דוגמה פתורה: " + s);
       for (const w of x.words || []) out.push("מושג: " + w[0] + (w[1] && w[1] !== w[0] ? " (" + w[1] + ")" : "") + ": " + w[2]);
@@ -820,7 +827,7 @@
     ["היום-יום", ["תעזור לי להבין את המכתב הזה: מה רוצים ממני, עד מתי, ומה קורה אם לא אעשה כלום.", "אני מתלבט בין שתי אפשרויות. תשאל אותי שלוש שאלות, ואז תמליץ על אחת ותסביר למה."]]];
   function viewAi() {
     const K = IDX.kit, sel = h("select", { id: "ai-lesson", "aria-label": "שיעור" }), list = chosen().length ? chosen() : IDX.lessons;
-    for (const c of IDX.courses.filter(c => list.some(x => x.course === c.key))) sel.append(h("optgroup", { label: c.name }, rowsOf(c.key).slice().reverse().map(x => h("option", { value: x.id }, (c.short || c.name) + ", " + x.label + ": " + x.title))));
+    for (const c of IDX.courses.filter(c => list.some(x => x.course === c.key))) sel.append(h("optgroup", { label: c.name }, byDate(c.key).reverse().map(x => h("option", { value: x.id }, (c.short || c.name) + ", " + x.label + ": " + x.title))));
     const last = list.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0]; if (last) sel.value = last.id;
     const go1 = btn("לבחור מה לשאול", () => begin(go1, async () => askAI(await lesson(sel.value))), "primary");
     const zip = K && K.files.find(f => f.key === "skill"), files = K ? K.files.filter(f => f.key !== "skill") : [], gen = files.find(f => f.key === "tzofen"), of = files.filter(f => f.key !== "tzofen");
@@ -896,9 +903,9 @@
   async function viewPractice(rt) {
     const q = rt.q, lid = q.get("lesson"), ck = q.get("course"), weak = q.get("weak"), key = "practice?" + q.toString(), x = lid && row(lid);
     if (lid && !x) throw new Error("gone");
-    const back = lid ? ["#material/" + x.course, "חזרה לחומר"] : ck && !weak ? ["#material/" + ck, "חזרה לחומר"] : ["#errors", "חזרה לטעויות"];
+    const back = lid ? ["#material/" + x.course, "חזרה לחומר"] : ck && !weak ? ["#material/" + ck, "חזרה לחומר"] : weak ? ["#errors", "חזרה לטעויות"] : ["#home", "חזרה להיום"];
     backTo(...back);
-    const rows = x ? [x] : ck ? rowsOf(ck) : IDX.lessons, pool = rows.reduce((a, y) => a.concat(refsOf(y)), []).filter(r => !weak || box(r) === 1);
+    const rows = x ? [x] : ck ? rowsOf(ck) : weak ? IDX.lessons : chosen(), pool = rows.reduce((a, y) => a.concat(refsOf(y)), []).filter(r => !weak || box(r) === 1);
     const host = h("div", { class: "page" });
     const start = async fresh => {
       const old = !fresh && liveRun(key), r = old || newRun(key, [{ p: "", q: Core.round(pool.filter(z => !weak || box(z) === 1), S.q, x ? pool.length : 10) }]);
@@ -956,7 +963,7 @@
   const jump = id => () => { const e = $(id); e.scrollIntoView({ block: "start", behavior: RM.matches ? "auto" : "smooth" }); e.focus({ preventScroll: true }); };
   function todo(c) {
     const rows = rowsOf(c.key), refs = rows.reduce((a, x) => a.concat(refsOf(x)), []), left = rows.filter(x => !learned(x.id)), wrong = missed(c.key).length, open = refs.filter(r => box(r) < 3).length, last = S.mocks.find(r => r.course === c.key), d = daysTo(c);
-    const next = left.includes(inProgress()) ? inProgress() : left[0], read5 = Math.max(2, Math.round(rows.length * .7));
+    const next = left.includes(inProgress()) ? inProgress() : nextIn(c.key), read5 = Math.max(2, Math.round(rows.length * .7));
     const all = {
       learn: ["להשלים שיעורים", left.length ? "נשארו " + many(left.length, c.unit + " אחד", plural(c.unit)) + ". הבא: " + next.label : "למדתם את כולם", next && "#learn/" + next.id, !left.length],
       fix: ["לתקן טעויות", wrong ? many(wrong, "טעות אחת פתוחה", "טעויות פתוחות") : "אין טעויות פתוחות", wrong ? "#practice?weak=1&course=" + c.key : "", !wrong],
@@ -989,7 +996,7 @@
     const list = shown(), c = pick() ? course(pick()) : null;
     if (rt.arg) list.sort((a, b) => (b.key === rt.arg) - (a.key === rt.arg));
     const m = S.mock, over = m && m.end && m.end <= Date.now();
-    return h("div", { class: "page prep" }, h("h1", {}, c ? (c.paper ? "לקראת העבודה: " : "לפני המבחן: ") + c.name : "לפני מבחן"), h("p", { class: "lead" }, c ? (daysTo(c) === null || daysTo(c) < 0 ? ((c.paper ? "אין מבחן בקורס. " : "") + (c.grade ? "הציון: " + c.grade : c.paper ? "" : "עוד אין תאריך מבחן בלוח.")) : examLine(c)) : "בוחרים קורס בשורה למעלה, ורואים מה נאמר על המבחן, על מה כדאי לחזור ואיפה אתם עומדים."),
+    return h("div", { class: "page prep" }, h("h1", {}, c ? (c.paper ? "לקראת העבודה: " : "לפני המבחן: ") + c.name : "לפני מבחן"), h("p", { class: "lead" }, c ? (daysTo(c) === null || daysTo(c) < 0 ? ((c.paper && !/(אין|בלי) מבחן/.test(c.grade || "") ? "אין מבחן בקורס. " : "") + (c.grade ? "הציון: " + c.grade : c.paper ? "" : "עוד אין תאריך מבחן בלוח.")) : examLine(c)) : "בוחרים קורס בשורה למעלה, ורואים מה נאמר על המבחן, על מה כדאי לחזור ואיפה אתם עומדים."),
       m && h("section", { class: "hero open" }, h("p", { class: "hero-k" }, over ? "הזמן נגמר" : "מבחן שהתחלתם"), h("h2", {}, mockName(m)), h("p", { class: "hero-k" }, "עניתם על " + Object.keys(m.a).length + " מתוך " + (m.need || m.items.length) + (m.end && !over ? ". השעון ממשיך לרוץ" : "")),
         h("div", { class: "row" }, link(over ? "לתוצאה" : "להמשיך את המבחן", "#exam", "primary"), btn("לוותר עליו", () => openSheet("לוותר על המבחן?", h("p", {}, "התשובות שעניתם יימחקו."), [btn("לא, להשאיר", () => closeSheet(), "primary"), btn("לוותר עליו", () => closeSheet(() => { S.mock = null; save(); show(); }))])))),
       h("div", { class: "stack-l" + (c && A(c.test).length ? " beside" : "") }, c ? [todo(c), said(c)] : null, h("section", {}, h("h2", { class: "over", id: "mock-t", tabindex: "-1" }, "בוחן דמה"), h("p", { class: "sub over-n" }, "עונים על הכול, והתשובות וההסברים מופיעים רק בסוף."), h("ul", { class: "grid top-a" }, list.map(c => mockTile(c, c.key === rt.arg)))),
@@ -1080,8 +1087,8 @@
     await need(m.items.map(x => x.r).filter(r => row(Core.lidOf(r))));
     const has = m.items.map((x, i) => ({ ...x, q: QS[x.r], i })).filter(x => x.q), bad = has.filter(x => x.a !== x.q.c && x.a != null).length, none = m.n - has.filter(x => x.a != null).length;
     return h("div", { class: "page split review" }, h("aside", { class: "side stack" }, h("h1", {}, mockName(m)), score(m.right, m.n), h("p", { class: "sub" }, num(Core.dm(Core.ymd(new Date(m.date)))), ", " + length(m.ms)),
-      m.over && h("p", {}, "הזמן נגמר, ובדקנו את מה שעניתם."), h("p", {}, bad ? many(bad, "שאלה אחת שטעיתם בה נכנסה", "שאלות שטעיתם בהן נכנסו") + " לטעויות." : none > 0 ? "כל מה שעניתם נכון. יש שאלות שנשארו בלי תשובה." : "כל התשובות נכונות."),
-      h("section", {}, h("h2", { class: "over" }, "לפי " + course(m.course).unit), h("ul", { class: "card rows" }, Object.keys(m.by).filter(l => m.by[l][1]).map(l => h("li", {}, h("a", { class: "lrow", href: "#learn/" + l }, h("span", { class: "l-main" }, h("span", {}, (row(l) || { label: l }).label), bar(m.by[l][0], m.by[l][1])), h("b", { class: "num" }, m.by[l][0] + "/" + m.by[l][1])))))),
+      m.over && h("p", {}, "הזמן נגמר, ובדקנו את מה שעניתם."), h("p", {}, bad ? many(bad, "שאלה אחת שטעיתם בה נכנסה", "שאלות שטעיתם בהן נכנסו") + " לטעויות." : none >= m.n ? "לא עניתם על אף שאלה." : none > 0 ? "כל מה שעניתם נכון. יש שאלות שנשארו בלי תשובה." : "כל התשובות נכונות."),
+      Object.values(m.by).some(b => b[1]) && h("section", {}, h("h2", { class: "over" }, "לפי " + course(m.course).unit), h("ul", { class: "card rows" }, Object.keys(m.by).filter(l => m.by[l][1]).map(l => h("li", {}, h("a", { class: "lrow", href: "#learn/" + l }, h("span", { class: "l-main" }, h("span", {}, (row(l) || { label: l }).label), bar(m.by[l][0], m.by[l][1])), h("b", { class: "num" }, m.by[l][0] + "/" + m.by[l][1])))))),
       h("div", { class: "row" }, link("מבחן חדש", "#mock/" + m.course, "primary"))),
       h("section", { class: "col" }, h("h2", { class: "over" }, "כל השאלות"), h("div", { class: "card folds" }, has.map(x => h("details", {}, h("summary", {}, h("span", { class: "st " + (x.a === x.q.c ? "ok" : x.a == null ? "none" : "bad") }, x.a == null ? "-" : ic(x.a === x.q.c ? "l-check" : "l-x")),
         h("span", { class: "c-main" }, h("span", {}, "שאלה " + (x.i + 1) + ": ", rich(x.q.topic)), h("span", { class: "sub" }, x.a === x.q.c ? "נכון" : x.a == null ? "בלי תשובה" : "לא נכון")), ic("l-chevron-down", "chev")),

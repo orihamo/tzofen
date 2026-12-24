@@ -1,3 +1,4 @@
+function nextTest(x){ const n=/בוחן/.test(kindOf(x)) ? "הבוחן" : "המבחן"; return /^מועד ב'/.test(x.text) ? "מועד ב' של "+n : n+" הבא" }
 function wpRow(r,now,done,isNew,day){
   const s=r.next, t=Date.now(), nq=r.tasks.find(x=>x.type.test), lec=lecturerOf(r.key);
   const out=x=>(x.kind==="due" && !done.has(hwId(x))) || (x.dueMs>t && x.dueMs-t<=48*3600e3);
@@ -11,7 +12,7 @@ function wpRow(r,now,done,isNew,day){
   const has=[lec?"מרצה":"", more.some(l=>l.k==="topic")?"נושא השיעור":"", tests>1?"כל המבחנים":tests?"פרטי המבחן":"", rest.length>tests?"תאריכים":"", "עדכון אחרון"].filter(Boolean);
   return `<li class="cw one has-fb" data-course="${esc(r.key)}"><div class="cw-h"><h2 class="cw-name">${bidi(r.name)}${isNew?` <span class="tag"><span class="sr"> </span>חדש</span>`:""}</h2><div class="cw-fb">${fbLink(r.name,"קורסים")}</div></div>`+
     `<p class="cw-when">${s?`<b>השיעור הבא:</b> ${day(s.date)} · <span class="num">${s.start}</span>, ${where}`:'אין שיעורים נוספים בלו"ז'}</p>`+
-    (nq&&!out(nq)?`<p class="cw-when"><b>${dlKind(nq)==="exam"?"המבחן הבא":"הבוחן הבא"}:</b> ${DAYS[wday(nq.date)]} <span class="num">${dm(nq.date)}</span>, ${countText("dl",nq.dueMs-t,dlKind(nq))}</p>`:"")+chg+
+    (nq&&!out(nq)?`<p class="cw-when"><b>${nextTest(nq)}:</b> ${DAYS[wday(nq.date)]} <span class="num">${dm(nq.date)}</span>, ${countText("dl",nq.dueMs-t,dlKind(nq))}</p>`:"")+chg+
     list(r.lines.filter(read).map(line).concat(r.tasks.filter(out).map(task)))+less+
     `<details class="cw-more" data-k="cw:${esc(r.key)}"><summary><span>${has.length>1?and(has.slice(0,-1).join(", "),has[has.length-1]):has[0]}</span>${ICON.chev}</summary><div>`+
     (lec?`<p class="cw-meta">מרצה: ${esc(lec.name)}</p>`:"")+(s&&!r.info?`<p class="ci-empty">בלי נושא או קריאה עדיין, בדקו בלמדה.</p>`:"")+list(more.map(line).concat(rest.map(task)))+
@@ -40,5 +41,5 @@ function coursePage(k,now,sess,dls,day){
   const lemida=r.next && r.next.ref ? r.next.ref.lemida : isLauren(k) ? "" : c.lemida, folder=!isLauren(k) && FOLDERS[k];
   return hubTwo(next+hubSec("אתרים ללימוד", hubList(learnRows(k)))+(libReady() && !isLauren(k) ? hubSec("סיכומים לפי שיעור", hubList(lessonRows(k))) : lockedNote()),
     upSec(classSec(k))+
-    officialHtml([["הקורס בלמדה",lemida],["התיקייה בדרייב",folder?"https://drive.google.com/drive/folders/"+encodeURIComponent(folder):""]],k,recList(k),isLauren(k)?c.lemida:"")+filesHtml(k,now));
+    officialHtml([[lemida?"הקורס בלמדה":"למדה",lemida||"https://lemida.biu.ac.il/my/"],["התיקייה בדרייב",folder?"https://drive.google.com/drive/folders/"+encodeURIComponent(folder):""]],k,recList(k),isLauren(k)?c.lemida:"")+filesHtml(k,now));
 }
