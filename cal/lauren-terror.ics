@@ -3842,6 +3842,28 @@ TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:dl-20270107-ai-42@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;TZID=Asia/Jerusalem:20270107T235900
+DTEND;TZID=Asia/Jerusalem:20270107T235900
+SUMMARY:הגשה: בינה מלאכותית ואוריינות אקדמית
+ : מטלה מס׳ 7
+DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33520
+ 59
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה מחר: בינה מלאכותית ואוריינות 
+ אקדמית: מטלה מס׳ 7
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה בעוד שעתיים: בינה מלאכותית וא
+ וריינות אקדמית: מטלה מס׳ 7
+TRIGGER:-PT2H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:dl-20270112-natsec-52@tzofen-home
 DTSTAMP:20261224T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270112T213000
@@ -3973,6 +3995,29 @@ ACTION:DISPLAY
 DESCRIPTION:מבחן מחר: מועד ב': מבוא לסייבר: מבחן 
  מחצית (חלק א')
 TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dl-20270302-admin-60@tzofen-home
+DTSTAMP:20261224T000000Z
+DTSTART;TZID=Asia/Jerusalem:20270302T235900
+DTEND;TZID=Asia/Jerusalem:20270302T235900
+SUMMARY:הגשה: מבוא למינהל ומדיניות ציבורית: ע
+ בודה 30 אחוז מהציון מנהצ תשפז
+DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33521
+ 35
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה מחר: מבוא למינהל ומדיניות ציב
+ ורית: עבודה 30 אחוז מהציון מנהצ תשפז
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה בעוד שעתיים: מבוא למינהל ומדי
+ ניות ציבורית: עבודה 30 אחוז מהציון מנהצ תש
+ פז
+TRIGGER:-PT2H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
