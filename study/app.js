@@ -3,6 +3,7 @@
    Every word of a lesson reaches the page through text nodes (h, rich), never as HTML. Progress stays on this device; without storage everything still works. */
 (() => {
   "use strict";
+  if (window.TZ_HOME) return;                              // boot.js is on its way to היום ומחר
   const STORE = "tzofen-study-v1", PAGE = "tzofen-home-v1", CACHE = "tzofen-study", FROM = "tz-study-from";
   const LET = ["א", "ב", "ג", "ד"], DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
   const RM = matchMedia("(prefers-reduced-motion: reduce)"), WIDE = matchMedia("(min-width:1000px)");
