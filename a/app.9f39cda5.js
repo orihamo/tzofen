@@ -557,8 +557,8 @@ function stripHtml(ws,list,now,dls,sel){
   return html+`</div><p class="strip-key" aria-hidden="true"><span><i></i>שעות שיעור</span>${anyDl?`<span><i class="k-dl"></i>דדליין</span>`:""}${anyOff?`<span><i class="k-off"></i>אין לימודים</span>`:""}</p>`;
 }
 const KIND={due:"הגשה",event:"תאריך",exam:"מבחן"};
-function kindOf(x){ return /בוחן/.test(x.text) ? (x.kind==="due"?"בוחן בלמדה":"בוחן") : KIND[x.kind]||"תאריך" }
-function isQuiz(x){ return x.kind==="due" && (/בוחן/.test(x.text||"") || /mod\/quiz\//.test(x.link||"")) }
+function isQuiz(x){ return x.kind==="due" && (/בוחן/.test(x.text||"") || (/mod\/quiz\//.test(x.link||"") && !/מטלה|עבודה|תרגיל/.test(x.text||""))) }
+function kindOf(x){ return isQuiz(x) ? "בוחן בלמדה" : x.kind!=="due" && /בוחן/.test(x.text) ? "בוחן" : KIND[x.kind]||"תאריך" }
 function dlKind(x){ return x.kind==="exam" || (x.kind==="event" && isTest(x)) ? "exam" : isQuiz(x) ? "quiz" : x.kind==="due" ? "due" : "date" }
 const DL_IC={exam:"star", quiz:"hourglass", due:"book-open", date:"calendar-blank"};
 function isTest(x){ return x.kind==="exam" || (x.kind==="event" && /בוחן|מבחן|בחינה/.test(x.text)) }
@@ -863,24 +863,6 @@ function wpTask(x,now,done,cname){
     `<span class="ci-due ci-left${hot?" hot":""}">${isDone?"סומן כבוצע":countText("dl",left,k)}</span>`+
     (x.type.src===WP_SRC.lemida?"":`<small class="ci-src">מקור: ${esc(x.type.src)}</small>`)+`</li>`;
 }
-function wpRow(r,now,done,isNew,day){
-  const s=r.next;
-  const where=s?`מקום: ${esc(whereText({place:s.where, mine:!!(s.ref&&s.ref.mine)}) || "המקום עוד לא פורסם")}`:"";
-  const items=r.lines.map(l=>l.k==="topic"||l.k==="note"
-      ? `<li><p class="m"><b>${l.label}</b><span>${bidi(l.text)}</span></p></li>`
-      : `<li><span class="ty${l.k==="unmarked"?" un":""}">${l.label}</span><span class="ci-tx">${bidi(l.text)}</span>${l.src?`<small class="ci-src">מקור: ${esc(l.src)}</small>`:""}</li>`)
-    .concat(r.tasks.map(x=>wpTask(x,now,done,r.name)));
-  const lec=lecturerOf(r.key), nq=r.tasks.find(x=>x.type.test);
-  const meta=[lec?`מרצה: ${esc(lec.name)}`:"", nq?`${dlKind(nq)==="exam"?"המבחן הבא":"הבוחן הבא"}: ${DAYS[wday(nq.date)]} <span class="num">${dm(nq.date)}</span>`:""].filter(Boolean).join(" · ");
-  const chg=s&&s.change?`<p class="cw-change">${CHANGE_RX.test(s.change)?"שינוי ביום הזה":"הערה"}: ${esc(s.change)}. <a class="ext" href="${esc(DATA.source)}" target="_blank" rel="noopener">לצפייה בלו"ז הרשמי</a></p>`:"";
-  return `<li class="cw one has-fb" data-course="${esc(r.key)}"><div class="cw-h"><h2 class="cw-name">${bidi(r.name)}${isNew?` <span class="tag"><span class="sr"> </span>חדש</span>`:""}</h2>`+
-    (s?`<small class="cw-when">השיעור הבא: ${day(s.date)} · <span class="num">${s.start}</span></small>`:`<small class="cw-when">אין שיעורים נוספים בלו"ז</small>`)+`</div>`+
-    (where?`<p class="cw-where">${where}</p>`:"")+
-    (meta?`<p class="cw-meta">${meta}</p>`:"")+chg+
-    (s&&!r.info?`<p class="ci-empty">בלי נושא או קריאה עדיין, בדקו בלמדה.</p>`:"")+
-    (items.length?`<ul class="ci-list">${items.join("")}</ul>`:"")+
-    `<div class="cw-foot">`+lessonBtn(s&&s.ref, r.name)+`<div class="cw-fb">${fbLink(r.name,"קורסים")}</div></div></li>`;
-}
 function stripCourse(label, name){
   const l=String(label||""), n=String(name||"");
   if (n && l.startsWith(n)){ const r=l.slice(n.length).replace(/^\s*[:\-]\s*/,"").trim(); if (r) return r }
@@ -978,7 +960,8 @@ function hubRow(o){
   return `<a class="hub-r${o.main?" hub-main":""}${o.pic?" has-p":""}" href="${esc(o.href)}"${o.here?"":' target="_blank" rel="noopener"'}>${body}${o.here?IC("caret-right","lib-go flip"):LIB_GO}</a>`;
 }
 const hubList = rows => rows.length ? `<ul class="hub-c">${rows.map(r=>`<li>${r}</li>`).join("")}</ul>` : "";
-const hubSec = (name,body,note) => body ? `<section class="hub-s"><header class="sec-h"><h2>${name}</h2></header>${note?`<p class="sec-sub">${note}</p>`:""}${body}</section>` : "";
+const SEC={"סיכומים לפי שיעור":"sum", "מהסטודנטים":"class"};   // the sections the buttons at the top of a course lead to
+const hubSec = (name,body,note) => body ? `<section class="hub-s"${SEC[name]?` data-sec="${SEC[name]}"`:""}><header class="sec-h"><h2>${name}</h2></header>${note?`<p class="sec-sub">${note}</p>`:""}${body}</section>` : "";
 const hubTwo = (a,b) => `<div class="hub-two${b?"":" one"}"><div>${a}</div>${b?`<div>${b}</div>`:""}</div>`;
 
 const LINK_WORD={notebook:"NotebookLM", video:"סרטון", file:"קובץ"};
@@ -995,7 +978,7 @@ function sitesOf(k){
 }
 function studyFirst(k){
   const [l,q]=Array.isArray(DATA.study[k]) ? DATA.study[k] : [];
-  return hubRow({main:true, here:true, href:studyUrl("prep",k), pic:picOf(DATA.studypic), t:k?"לומדים: "+shortOf(k):"לומדים",
+  return hubRow({main:true, here:true, href:studyUrl("prep",k), pic:picOf(DATA.studypic), t:"לימוד ותרגול",
     s:[!k ? "כל השיעורים צעד אחר צעד, עם שאלות ובוחן דמה" : l && q ? `${count(+l)}, ${+q} שאלות עם הסבר` : "שיעור צעד אחר צעד, עם שאלות והסבר לכל תשובה"]});
 }
 function learnRows(k){
@@ -1086,10 +1069,13 @@ function sortCourses(now,list,dls){
   later.sort((a,b)=>a.date.localeCompare(b.date));
   C_ORDER={mine,later,others};
 }
+function checkedText(now){
+  const ck=DATA.checked, sl=stampText(ck.lemida,now), sr=stampText(ck.readings,now);
+  return `${sl?`ההגשות עודכנו ${sl}`:"לא ידוע מתי עודכנו ההגשות"}, ${sr?`והקריאות והנושאים ${sr}`:"ולא ידוע מתי עודכנו הקריאות והנושאים"}. חסר משהו? בדקו בלמדה. ${FB_LINE_TXT}`;
+}
 function checkedChip(now){
   const ck=DATA.checked, stale=ck.readings && daysFrom(ck.readings,now.date)>=7, sl=stampText(ck.lemida,now), sr=stampText(ck.readings,now);
-  return freshChip(stale&&sr ? `הקריאות עודכנו ${sr}` : sl ? `עודכן ${sl}` : "לא ידוע מתי עודכן",
-    `${sl?`ההגשות עודכנו ${sl}`:"לא ידוע מתי עודכנו ההגשות"}, ${sr?`והקריאות והנושאים ${sr}`:"ולא ידוע מתי עודכנו הקריאות והנושאים"}. חסר משהו? בדקו בלמדה. ${FB_LINE_TXT}`, stale);
+  return freshChip(stale&&sr ? `הקריאות עודכנו ${sr}` : sl ? `עודכן ${sl}` : "לא ידוע מתי עודכן", checkedText(now), stale);
 }
 function allPage(now,sess,dls,day){
   const t=Date.now(), rows=C_ORDER.mine.map(k=>{
@@ -1107,24 +1093,12 @@ function allPage(now,sess,dls,day){
 const classSec = k => { const r=classRows(k), n=r.length>8 ? 6 : r.length;
   return hubSec("מהסטודנטים", hubList(r.slice(0,n))+(r.length>n ? `<details class="hub-more" data-k="class"><summary>עוד ${r.length-n} מהסטודנטים${ICON.chev}</summary>${hubList(r.slice(n))}</details>` : ""), "כדאי לבדוק מול החומר."); };
 
-function coursePage(k,now,sess,dls,day){
-  const c=Object.values(DATA.courses).find(c=>c.key===k)||{}, name=c.name||k, mine=C_ORDER.mine.includes(k);
-  const own=sess.filter(s=>s.key===k && !s.mine), r=weekPlan(own, dls.filter(x=>x.course===k).map(x=>Object.assign({dueMs:dueAt(x).getTime()},x)), Date.now(), {[k]:name}, {sessMs:Infinity}).rows[0]
-    || {key:k, name, next:null, info:false, lines:[], tasks:[]};
-  const next=mine ? `<section><ul class="dls prep">${wpRow(r,now,hwDone(),PREP_NEW.has(k+"|"+(r.next&&r.next.date)),day)}</ul>${checkedChip(now)}</section>`
-    : `<p class="quiet box">${bidi(name)} לא מסומן בהגדרות שלכם, לכן השיעורים והמבחנים שלו לא מופיעים. <button type="button" class="linkbtn" data-open-set>להגדרות</button></p>`;
-  const lemida=r.next && r.next.ref ? r.next.ref.lemida : isLauren(k) ? "" : c.lemida, folder=!isLauren(k) && FOLDERS[k];
-  return hubTwo(next+hubSec("ללמוד ולתרגל", hubList(learnRows(k)))+(libReady() && !isLauren(k) ? hubSec("סיכומים לפי שיעור", hubList(lessonRows(k))) : lockedNote()),
-    upSec(classSec(k))+
-    officialHtml([["הקורס בלמדה",lemida],["התיקייה בדרייב",folder?"https://drive.google.com/drive/folders/"+encodeURIComponent(folder):""]],k,recList(k),isLauren(k)?c.lemida:"")+filesHtml(k,now));
-}
-
 let UP_PROOF="";
 async function upOpen(){ if (!DATA.uploads || !window.TZUP || !DRIVE_ID || UP_PROOF) return; UP_PROOF=await TZUP.proof(DRIVE_ID); if (UP_PROOF) render(true) }
 function upSec(html){
   if (!UP_PROOF) return html;
   const sec=html || hubSec("מהסטודנטים"," ","כדאי לבדוק מול החומר.").replace("<section","<section hidden");
-  return sec.replace("<section","<section data-upl-sec").replace(/<\/section>$/,'<div id="upl-mount"></div></section>');
+  return sec.replace("<section","<section data-upl-sec").replace(/<\/header>(<p class="sec-sub">[^<]*<\/p>)?/,'$&<div id="upl-mount"></div>');
 }
 function upClasses(now){
   const out={}, to=addDays(now.date,7);
@@ -1137,7 +1111,7 @@ function upClasses(now){
 }
 function upMount(k,now){
   const m=document.getElementById("upl-mount"); if (!m) return;
-  TZUP.init({mount:m, course:k, top:!!HOME.view, courses:Object.values(DATA.courses).map(c=>({key:c.key, name:c.name})), classes:upClasses(now), proof:UP_PROOF, url:DATA.uploads});
+  TZUP.init({mount:m, course:k, top:true, courses:Object.values(DATA.courses).map(c=>({key:c.key, name:c.name})), classes:upClasses(now), proof:UP_PROOF, url:DATA.uploads});
 }
 
 function renderPrep(now,list,dls){
@@ -1820,7 +1794,7 @@ function openIcs(){
 const UPDATES=[
   {id:"2026-12-24", date:"2026-12-24", tab:"היום", text:"הפלאגין/סקיל של צופן יורד מהעמוד הראשון בלחיצה אחת, עם הוראות ל-Claude, ל-ChatGPT ול-Gemini. לידו: כל הסיכומים, תרגול למבחן ומה שסטודנטים הכינו."},
   {id:"2026-12-23-c", date:"2026-12-23", tab:"קורסים", text:"כל מה שיש על קורס נמצא במקום אחד: השיעור והמבחן הבאים, אתרי לימוד, סיכום לכל שיעור לנייד ולמחשב, חומרים מהסטודנטים, קישורים רשמיים והקלטות. הספרייה עברה לכאן: בכל קורס יש \"כל הקבצים\", וב\"הכול\" יש חיפוש בכל החומרים."},
-  {id:"2026-12-23-b", date:"2026-12-23", tab:"לומדים", text:"אתר הלימוד שלנו במקום התרגול היומי: שיעור צעד אחר צעד, שאלות עם הסבר ובוחן דמה. ההתראה על התרגול היומי הופסקה, ושאר ההתראות ממשיכות כמו שבחרתם."},
+  {id:"2026-12-23-b", date:"2026-12-23", tab:"לימוד ותרגול", text:"אתר הלימוד שלנו במקום התרגול היומי: שיעור צעד אחר צעד, שאלות עם הסבר ובוחן דמה. ההתראה על התרגול היומי הופסקה, ושאר ההתראות ממשיכות כמו שבחרתם."},
   {id:"2026-12-23-a", date:"2026-12-23", tab:"עוד", text:"בטלפון, הכפתור עוד עבר לראש הדף, ליד ההגדרות."},
   {id:"2026-12-04-a", date:"2026-12-04", tab:"דדליינים", text:"במבחנים ובבחנים, המבחן הקרוב ביותר מסומן. לבוחן האמצע בביטחון הלאומי יש כפתור לאתר הלימוד: מדריך לימוד, כרטיסים, שאלות תרגול, בוחן דמה ופרקי וידאו."},
   {id:"2026-11-06-f", date:"2026-11-06", tab:"קורסים", text:"בלשונית קורסים רואים לכל קורס את השיעור הבא, ההקלטות, המרצה והבוחן הבא. קורסים בלי נושא עדיין מקופלים לשורה אחת."},

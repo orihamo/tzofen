@@ -1,4 +1,4 @@
-/* "לומדים", the screens. Places: today (#home), the material (#material), mistakes (#errors), mock exam (#mock); a class step by step (#learn/<id>)
+/* "לימוד ותרגול", the screens. Places: today (#home), the material (#material), mistakes (#errors), mock exam (#mock); a class step by step (#learn/<id>)
    or on one page (#read/<id>); practice (#practice?lesson= | course= | weak=1), the session of the day (#session), an open exam (#exam), a result (#review/<n>).
    Every word of a lesson reaches the page through text nodes (h, rich), never as HTML. Progress stays on this device; without storage everything still works. */
 (() => {
@@ -66,7 +66,7 @@
   /* ---------- what this device remembers ---------- */
   function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   const O = v => v && typeof v === "object" && !Array.isArray(v) ? v : {}, A = v => Array.isArray(v) ? v : [];
-  const S = (s => ({ poll: O(s.poll).at ? s.poll : null, later: A(s.later).slice(-3), pick: typeof s.pick === "string" ? s.pick : "", kit: typeof s.kit === "string" ? s.kit : "", full: s.full === true, dark: s.dark === true, size: s.size === 1 || s.size === 2 ? s.size : 0, q: O(s.q), l: O(s.l), days: O(s.days), run: s.run || null, mock: s.mock || null, mocks: A(s.mocks).slice(0, 10) }))(O(read(STORE)));
+  const S = (s => ({ poll: O(s.poll).at ? s.poll : null, later: A(s.later).slice(-3), since: s.since || O(s.poll).at || A(s.later)[0] || Object.keys(O(s.days)).sort()[0] || today(), pick: typeof s.pick === "string" ? s.pick : "", kit: typeof s.kit === "string" ? s.kit : "", full: s.full === true, dark: s.dark === true, size: s.size === 1 || s.size === 2 ? s.size : 0, q: O(s.q), l: O(s.l), days: O(s.days), run: s.run || null, mock: s.mock || null, mocks: A(s.mocks).slice(0, 10) }))(O(read(STORE)));
   function save() { try { localStorage.setItem(STORE, JSON.stringify({ v: 1, ...S })); } catch (e) {} }
   function prog(lid) { const p = O(S.l[lid]); return S.l[lid] = { s: p.s | 0, c: O(p.c), g: O(p.g), done: p.done || "", at: p.at || 0 }; }
   const learned = lid => !!(S.l[lid] && S.l[lid].done);
@@ -141,9 +141,17 @@
     const t = clock().day; if (!c.exam || c.exam[0] < t) return null;
     return [c.exam[1] + ": ", num(Core.dm(c.exam[0])), ", " + inDays(Core.daysBetween(t, c.exam[0]))];
   }
-  /* the class to learn now: the first one not finished, in the course whose class or exam comes first */
+  /* by date and not by number: a recording is numbered from 101 */
+  const byDate = k => rowsOf(k).slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.n - b.n);
+  /* in one course: the class after the last one learned. Before any was learned, or when the last ones are done, the newest that is left */
+  function nextIn(k) {
+    const rows = byDate(k), at = rows.reduce((n, x, i) => learned(x.id) ? i : n, -1);
+    return (at >= 0 && rows[at + 1]) || rows.filter(x => !learned(x.id)).pop() || null;
+  }
+  /* the class to learn now: the one that was started, or the next one in the course whose class or exam comes first */
   function nextLesson() {
-    for (const c of courses()) { const x = rowsOf(c.key).find(r => !learned(r.id)); if (x) return x; }
+    const x = inProgress(); if (x) return x;
+    for (const c of courses()) { const y = nextIn(c.key); if (y) return y; }
     return null;
   }
   const inProgress = () => chosen().filter(x => S.l[x.id] && S.l[x.id].s > 0 && !learned(x.id)).sort((a, b) => S.l[b.id].at - S.l[a.id].at)[0] || null;
@@ -183,7 +191,7 @@
     root.dataset.view = route.name; root.dataset.place = place;
     for (const t of $("places").querySelectorAll(".tab")) { if (t.id === "tab-" + place) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
     $("places").hidden = false; badge(); drawPicker();
-    document.title = NAMES[route.name] + " - לומדים";
+    document.title = NAMES[route.name] + " - לימוד ותרגול";
   }
 
   /* ---------- the course bar ----------
@@ -339,18 +347,14 @@
   function viewHome() {
     const c = pick() ? course(pick()) : null, rows = chosen();
     const none = h("p", { class: "card pad" }, IDX.lessons.length ? "כל הקורסים כבויים בהגדרות של היום ומחר. בחרו קורס בשורה למעלה." : "עוד אין כאן שיעורים. הם נוספים אחרי שהשיעור מתקיים.");
-    const e = h("div", { class: "page home" }, c ? cover(c) : front(), rows.length ? [c ? null : shelf(), offers(c), h("div", { class: "two" }, sessionTile(), h("aside", { class: "stack" }, openNow(), c ? classes(c) : soon()))] : none,
+    const beside = c ? about(c) : soon();
+    const e = h("div", { class: "page home" }, cover(c, rows.length), rows.length ? [openNow(), h("div", { class: beside ? "two" : "stack" }, h("div", { class: "main-col" }, c ? classes(c) : shelf(), offers(c)), beside)] : none,
       howTo(), h("p", { class: "note-end" }, UNOFFICIAL, " ", S.poll ? btn("לשנות את התשובה לסקר", askPoll, "plain small") : null));
     if (rows.length) e.ready = pollOnce;
     return e;
   }
-  /* The entry answers three questions before anything else: where am I, what will I know at the end, what do I do now.
-     A course is a notebook: a cover, and its classes as tabs along the edge */
-  function toGo() {
-    const x = inProgress() || nextLesson(), on = x && O(S.l[x.id]).s > 0;
-    if (!x) return link("לבוחן דמה", "#mock" + (pick() ? "/" + pick() : ""), "primary go-on");
-    return h("a", { class: "btn primary go-on", href: "#learn/" + x.id }, h("span", {}, h("b", {}, (on ? "להמשיך" : "להתחיל") + (pick() ? " ב" + (x.n > 100 ? "הקלטה" : x.label) : ": " + (course(x.course).short || course(x.course).name) + ", " + (x.n > 100 ? "הקלטה" : x.label))), h("span", { class: "go-t", text: x.title })), ic("l-chevron-left"));
-  }
+  /* The entry answers one question first: what do I do now. The session of the day is the filled button, one class alone is the quiet one.
+     A course is still a notebook: a cover, and its classes as tabs along the edge */
   function ring(part, all, what) {
     const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), arc = [0, 1].map(i => { const a = document.createElementNS(NS, "circle"); for (const [k, v] of [["cx", 40], ["cy", 40], ["r", 35], ["pathLength", 100], ["class", i ? "on" : ""]]) a.setAttribute(k, v); return a; });
     s.setAttribute("viewBox", "0 0 80 80"); s.setAttribute("aria-hidden", "true"); s.append(...arc);
@@ -366,25 +370,26 @@
     const list = out.length === 1 ? c.unit + " " + out[0] : plural(c.unit) + " " + out.slice(0, -1).join(", ") + " ו-" + out[out.length - 1];
     return h("p", { class: "sub gaps" }, list + (out.length === 1 ? " לא כאן, כי אין לו הקלטה." : " לא כאן, כי אין להם הקלטה."));
   }
-  function cover(c) {
-    const rows = rowsOf(c.key), did = rows.filter(x => learned(x.id)).length, now = inProgress() || nextLesson(), ex = examLine(c), next = nextLine(c);
+  function cover(c, some) {
+    const rows = c ? rowsOf(c.key) : IDX.lessons, did = rows.filter(x => learned(x.id)).length, now = c && nextLesson(), ex = c && examLine(c), next = c && nextLine(c);
+    const fact = (icon, text) => text && h("li", {}, ic(icon), h("span", {}, text));
     return h("section", { class: "cover" }, h("div", { class: "cv" },
-      h("header", { class: "cv-t" }, c.lecturer && h("p", { class: "cv-k" }, c.lecturer), h("h1", {}, c.name), c.about && h("p", { class: "cv-about", text: c.about })), toGo(),
-      A(c.goals).length ? h("div", { class: "cv-goals" }, h("h2", {}, "מה תדעו בסוף הקורס"), h("ul", {}, c.goals.map(g => h("li", {}, ic("l-check"), h("span", { text: g }))))) : null,
-      h("div", { class: "cv-side" }, ring(did, rows.length, "למדתם " + did + " מתוך " + many(rows.length, c.unit + " אחד", plural(c.unit))),
-        h("ul", { class: "cv-facts" }, ex && h("li", {}, ic("l-calendar-clock"), h("span", {}, ex)), next && h("li", {}, ic("l-clock"), h("span", {}, next)), c.grade && h("li", {}, ic("l-award"), h("span", { text: "הציון: " + c.grade }))))),
-      h("nav", { class: "tabs", "aria-label": "השיעורים בקורס" }, rows.map(x => h("a", { href: "#learn/" + x.id, class: learned(x.id) ? "did" : x === now ? "now" : null, title: x.label + ": " + x.title, "aria-label": x.label + ": " + x.title + (learned(x.id) ? ", למדתם" : x === now ? ", השיעור הבא שלכם" : "") }, learned(x.id) ? ic("l-check") : x.n > 100 ? ic("l-film") : String(x.n)))), gaps(c));
+      h("header", { class: "cv-t" }, h("p", { class: "cv-k" }, c ? c.lecturer : "לימוד ותרגול, האתר של צופן"), h("h1", {}, c ? c.name : "מה לומדים היום?")), some ? sessionNow() : null,
+      h("div", { class: "cv-side" }, ring(did, rows.length, "למדתם " + did + " מתוך " + (c ? many(rows.length, c.unit + " אחד", plural(c.unit)) : rows.length + " שיעורים")),
+        h("ul", { class: "cv-facts" }, c ? [fact("l-calendar-clock", ex), fact("l-clock", next)] : [fact("l-book-open", many(courses(true).length, "קורס אחד", "קורסים")), fact("l-list-checks", rows.reduce((a, x) => a + x.q.length, 0) + " שאלות עם הסבר לכל תשובה")]))),
+      c && h("nav", { class: "tabs", "aria-label": "השיעורים בקורס" }, rows.map(x => h("a", { href: "#learn/" + x.id, class: learned(x.id) ? "did" : x === now ? "now" : null, title: x.label + ": " + x.title, "aria-label": x.label + ": " + x.title + (learned(x.id) ? ", למדתם" : x === now ? ", השיעור הבא שלכם" : "") }, learned(x.id) ? ic("l-check") : x.n > 100 ? ic("l-film") : String(x.n)))), c && gaps(c));
   }
-  function front() {
-    const n = IDX.lessons.length, q = IDX.lessons.reduce((a, x) => a + x.q.length, 0), did = IDX.lessons.filter(x => learned(x.id)).length;
-    return h("section", { class: "cover" }, h("div", { class: "cv" },
-      h("header", { class: "cv-t" }, h("p", { class: "cv-k" }, "לומדים, האתר ללימוד של צופן"), h("h1", {}, "כל שיעור, צעד אחר צעד"), h("p", { class: "cv-about" }, "כל שיעור מוסבר לפי מה שנאמר בכיתה: רעיון אחד בכל פעם, דוגמה, ושאלה קצרה שמראה אם הבנתם.")), toGo(),
-      h("div", { class: "cv-side" }, ring(did, n, "למדתם " + did + " מתוך " + n + " שיעורים"), h("ul", { class: "cv-facts" }, h("li", {}, ic("l-book-open"), h("span", {}, many(courses(true).length, "קורס אחד", "קורסים"))), h("li", {}, ic("l-list-checks"), h("span", {}, q + " שאלות עם הסבר לכל תשובה"))))));
+  /* what the course is about, for whoever wants to know */
+  function about(c) {
+    if (!c.about && !A(c.goals).length && !c.grade) return null;
+    return h("section", { class: "about" }, h("h2", { class: "over" }, "על הקורס"), h("div", { class: "card pad stack-s" }, c.about && h("p", { text: c.about }),
+      A(c.goals).length ? h("div", { class: "cv-goals" }, h("h3", {}, "מה תדעו בסוף הקורס"), h("ul", {}, c.goals.map(g => h("li", {}, ic("l-check"), h("span", { text: g }))))) : null,
+      c.grade && h("p", { class: "sub", text: "הציון: " + c.grade })));
   }
-  /* the classes by name: from the one before the next one, up to five */
+  /* the classes by name, the newest first: that is what was just taught */
   function classes(c) {
-    const rows = rowsOf(c.key), at = Math.max(0, rows.indexOf(inProgress() || nextLesson())), from = Math.max(0, Math.min(at - 1, rows.length - 5)), some = rows.slice(from, from + 5);
-    return h("section", {}, h("h2", { class: "over" }, "השיעורים"), h("ul", { class: "card rows" }, some.map(x => h("li", {}, h("a", { class: "lrow", href: "#learn/" + x.id }, h("span", { class: "l-main" }, h("span", { class: "sub" }, x.label), h("span", { text: x.title })), learned(x.id) ? h("span", { class: "ok-mark" }, ic("l-check"), h("span", { class: "sr" }, "למדתם")) : ic("l-chevron-left", "go")))),
+    const rows = byDate(c.key).reverse(), some = rows.slice(0, 5);
+    return h("section", {}, h("h2", { class: "over" }, "השיעורים"), h("ul", { class: "card rows" }, some.map(x => h("li", {}, h("a", { class: "lrow", href: "#learn/" + x.id }, h("span", { class: "l-main" }, h("span", { class: "sub" }, x.label + ", ", num(Core.dm(x.date, today()))), h("span", { text: x.title })), learned(x.id) ? h("span", { class: "ok-mark" }, ic("l-check"), h("span", { class: "sr" }, "למדתם")) : ic("l-chevron-left", "go")))),
       rows.length > some.length ? h("li", {}, h("a", { class: "lrow strong", href: "#material/" + c.key }, h("span", { class: "l-main" }, "לכל " + rows.length + " ה" + plural(c.unit)), ic("l-chevron-left", "go"))) : null));
   }
   /* all the courses, to start from */
@@ -394,16 +399,18 @@
   })));
   /* our PDFs and everything the class made stand in היום ומחר, tab קורסים, on the same course */
   const shared = c => $("out").getAttribute("href").split("?")[0] + "?t=prep" + (c ? "&c=" + c.key : "");
-  /* what the site has, said in what you get from it. What the student chose in the poll comes first */
+  /* what the site has, said in what you get from it. What the student chose in the poll comes first.
+     Explained on the first day here, and one line each from then on: the names stay in sight, the explanations make room */
   function offers(c) {
     const rows = c ? rowsOf(c.key) : chosen(), q = rows.reduce((a, x) => a + x.q.length, 0), to = k => c ? k + "/" + c.key : k, likes = A(O(S.poll).picks);
     const all = [["steps", "l-book-open-text", "ללמוד", many(rows.length, "שיעור אחד", c ? plural(c.unit) : "שיעורים"), "רעיון אחר רעיון, עם דוגמה מהכיתה ושאלה קצרה אחרי כל אחד.", to("#material")],
       ["questions", "l-list-checks", "לתרגל", many(q, "שאלה אחת", "שאלות"), "אחרי כל תשובה רואים למה. מה שטעיתם בו חוזר עד שזוכרים.", c ? "#practice?course=" + c.key : "#session"],
-      ["exam", "l-clipboard-check", "להיבחן", c && c.real ? c.real.n + " שאלות, " + c.real.mins + " דקות" : "בוחן דמה", c && c.real ? "בוחן במבנה שהמרצה תיאר בשיעור, עם תוצאה והסברים בסוף." : "עונים על הכול, ורק בסוף רואים תוצאה והסברים.", to("#mock")],
-      ["pdf", "l-file-text", "לקרוא", "סיכומי PDF", "סיכום קצר שלנו לכל שיעור, וגם מה שהכינו סטודנטים. בלשונית קורסים.", shared(c)],
-      ["ai", "l-message-square-text", "לשאול", "AI שמכיר את השיעורים", "Gemini, Claude או ChatGPT עם כל מה שנלמד, ומדריך קצר לשימוש טוב ב-AI.", "#ai"]];
+      ["exam", "l-clipboard-check", "בוחן דמה", c && c.real ? c.real.n + " שאלות, " + c.real.mins + " דקות" : "עם תוצאה בסוף", c && c.real ? "בוחן במבנה שהמרצה תיאר בשיעור, עם תוצאה והסברים בסוף." : "עונים על הכול, ורק בסוף רואים תוצאה והסברים.", to("#mock")],
+      ["pdf", "l-file-text", "סיכומי PDF", "סיכום לכל שיעור", "הסיכומים שלנו וגם קבצים מהסטודנטים. נפתח ב\"קורסים\" של היום ומחר.", shared(c)],
+      ["ai", "l-message-square-text", "קבצים ל-AI", "AI שמכיר את השיעורים", "קובץ מוכן ל-Claude, ל-Gemini או ל-ChatGPT עם כל מה שנלמד, ומדריך קצר.", "#ai"]];
     all.sort((a, b) => likes.includes(b[0]) - likes.includes(a[0]));
-    return h("section", {}, h("h2", { class: "over" }, c ? "מה מחכה לכם בקורס הזה" : "מה אפשר לעשות כאן"), h("ul", { class: "offers" }, all.map(([id, icon, name, count, text, href]) => h("li", {}, h("a", { class: "offer", href }, ic(icon), h("span", { class: "tx" }, h("b", {}, name), h("span", { class: "of-n" }, count), h("span", { class: "sub" }, text), likes.includes(id) ? h("span", { class: "of-like" }, ic("l-check"), "ככה נוח לכם ללמוד") : null))))));
+    const first = S.since === today();
+    return h("section", {}, h("h2", { class: "over" }, c ? "מה עוד יש בקורס" : "מה עוד יש כאן"), h("ul", { class: "offers" + (first ? "" : " slim") }, all.map(([id, icon, name, count, text, href]) => h("li", {}, h("a", { class: "offer", href }, ic(icon), h("span", { class: "tx" }, h("b", {}, name), h("span", { class: "of-n" }, count), first ? h("span", { class: "sub" }, text) : null, likes.includes(id) ? h("span", { class: "of-like" }, ic("l-check"), "ככה נוח לכם ללמוד") : null), first ? null : ic("l-chevron-left", "go"))))));
   }
 
   /* ---------- the poll: how is it easiest for you to study ----------
@@ -445,24 +452,22 @@
   /* the same plan every time it is asked for, until something is answered or a session ends: the screen of the day promises what the session gives */
   function plan() { return Core.session(chosen(), S.q, nextLesson(), learned, Date.now(), Core.seeded(today() + ":" + (O(S.days[today()]).s || 0)), EXAMS); }
   const liveRun = key => S.run && S.run.key === key && S.run.was && Date.now() - S.run.at < 36 * 36e5 ? S.run : null;
-  function sessionTile() {
-    const open = liveRun("session" + (pick() ? ":" + pick() : "")), p = plan(), did = O(S.days[today()]).s > 0;
-    const step = (n, name, detail, none) => h("li", { class: none ? "none" : "" }, h("span", { class: "n" }, String(n)), h("div", {}, h("b", {}, name), h("p", {}, detail)));
-    const x = p.next, left = x ? x.ideas - Math.max(0, (O(S.l[x.id]).s || 0) - 1) : 0;
-    return h("section", { class: "hero session" }, h("div", { class: "between" }, h("h2", {}, "המפגש של היום"), h("span", { class: "hero-k" }, "בערך " + p.minutes + " דקות")), h("p", { class: "sub" }, "הכי יעיל ללמוד מעט בכל יום: חוזרים, לומדים משהו חדש ומערבבים."),
-      h("ol", { class: "steps" },
-        step(1, "חזרה", p.due.length ? many(p.due.length, "שאלה אחת שהגיע זמנה", "שאלות שהגיע זמנן") + (p.last ? ", חזרה אחרונה לפני המבחן" : "") : "אין על מה לחזור היום", !p.due.length),
-        step(2, "חומר חדש", x ? [course(x.course).name + ", " + x.label + ": ", h("span", { text: x.title }), ". " + many(left, "רעיון אחד", "רעיונות") + (p.fresh.length ? " ו-" + many(p.fresh.length, "שאלה אחת", "שאלות") : "")] : "למדתם את כל השיעורים שיש כאן", !x),
-        step(3, "ערבוב", p.mix.length ? many(p.mix.length, "שאלה אחת", "שאלות") + " ב" + courseOf(p.mix[0]).name + (p.rest.length ? ", ועוד " + (p.rest.length === 1 ? "אחת" : p.rest.length) + (new Set(p.rest.map(r => courseOf(r).key)).size === 1 ? " מקורס אחר" : " מקורסים אחרים") : "") : "נוסף אחרי השיעור הראשון", !p.mix.length)),
-      h("div", { class: "row" }, p.due.length + p.mix.length || x ? link(open ? "להמשיך את המפגש" : did ? "מפגש נוסף" : "להתחיל את המפגש", "#session") : link("לבוחן דמה", "#mock"),
-        did && h("span", { class: "hero-k ok-line" }, ic("l-check"), "סיימתם מפגש היום")));
+  /* the session, on the cover: only the parts that have something in them today, then the way in */
+  function sessionNow() {
+    const c = pick(), open = liveRun("session" + (c ? ":" + c : "")), p = plan(), did = O(S.days[today()]).s > 0, x = p.next, on = x && O(S.l[x.id]).s > 0, left = x ? x.ideas - Math.max(0, (O(S.l[x.id]).s || 0) - 1) : 0;
+    const others = new Set(p.rest.map(r => courseOf(r).key)).size === 1 ? " מקורס אחר" : " מקורסים אחרים";
+    const steps = [p.due.length ? ["חזרה", many(p.due.length, "שאלה אחת שהגיע זמנה", "שאלות שהגיע זמנן") + (p.last ? ", חזרה אחרונה לפני המבחן" : "")] : null,
+      x ? ["חומר חדש", [(c ? "" : (course(x.course).short || course(x.course).name) + ", ") + x.label + ": ", h("span", { text: x.title }), ". ", h("span", { class: "nb" }, many(left, "רעיון אחד", "רעיונות")), p.fresh.length ? [" ", h("span", { class: "nb" }, "ו-" + many(p.fresh.length, "שאלה אחת", "שאלות"))] : null]] : null,
+      p.mix.length ? ["ערבוב", many(p.mix.length, "שאלה אחת", "שאלות") + " ב" + courseOf(p.mix[0]).name + (p.rest.length ? ", ועוד " + (p.rest.length === 1 ? "אחת" : p.rest.length) + others : "")] : null].filter(Boolean);
+    const way = (href, name, more) => h("a", { class: "btn primary go-on", href }, h("span", {}, h("b", {}, name), h("span", { class: "go-t" }, more)), ic("l-chevron-left"));
+    if (!steps.length) return h("div", { class: "cv-now" }, h("p", {}, "למדתם את כל השיעורים שיש כאן, ואין על מה לחזור היום."), way("#mock" + (c ? "/" + c : ""), "לבוחן דמה", "עם תוצאה והסברים בסוף"));
+    const where = x && !c ? (course(x.course).short || course(x.course).name) : "";
+    return h("div", { class: "cv-now" }, h("h2", {}, "המפגש של היום"), h("ol", { class: "steps" + (steps.length > 1 ? "" : " one") }, steps.map(([name, what], i) => h("li", {}, steps.length > 1 && h("span", { class: "n" }, String(i + 1)), h("div", {}, h("b", {}, name), h("p", {}, what))))),
+      did && h("p", { class: "ok-line" }, ic("l-check"), "סיימתם מפגש היום"), way("#session", open ? "להמשיך את המפגש" : did ? "מפגש נוסף" : "להתחיל את המפגש", "בערך " + p.minutes + " דקות"),
+      x && (on || steps.length > 1) && h("a", { class: "btn just", href: "#learn/" + x.id }, (on ? "להמשיך את " : "ללמוד רק את ") + (x.n > 100 ? "ההקלטה" : x.label) + (where ? " ב" + where : "")));
   }
-  function openNow() {
-    const due = chosen().reduce((a, x) => a + dueOf(x, Date.now()).length, 0), m = missed(pick()).length;
-    const line = (href, t, n) => h("li", {}, h("a", { class: "lrow", href }, h("span", { class: "l-main" }, t), h("b", { class: "num" }, String(n)), ic("l-chevron-left", "go")));
-    const list = [S.mock && h("li", {}, h("a", { class: "lrow", href: "#exam" }, h("span", { class: "l-main" }, "מבחן שהתחלתם"), ic("l-chevron-left", "go"))), m ? line("#errors", "טעויות פתוחות", m) : null, due ? line("#session", "שאלות שהגיע זמנן", due) : null].filter(Boolean);
-    return list.length ? h("section", {}, h("h2", { class: "over" }, "פתוח כרגע"), h("ul", { class: "card rows" }, list)) : null;
-  }
+  /* open mistakes are counted on their own tab, and what is due is the first part of the session */
+  const openNow = () => S.mock ? h("section", {}, h("h2", { class: "over" }, "פתוח כרגע"), h("ul", { class: "card rows" }, h("li", {}, h("a", { class: "lrow", href: "#exam" }, h("span", { class: "l-main" }, "מבחן שהתחלתם"), ic("l-chevron-left", "go"))))) : null;
   function soon() {
     const t = clock().day, list = courses().filter(c => c.exam && c.exam[0] >= t).sort((a, b) => a.exam[0] < b.exam[0] ? -1 : 1);
     return list.length ? h("section", {}, h("h2", { class: "over" }, "מבחנים קרובים"), h("ul", { class: "card rows" }, list.map(c => h("li", {}, h("a", { class: "lrow", href: "#mock/" + c.key }, h("span", { class: "l-main" }, h("span", {}, c.name), h("span", { class: "sub" }, examLine(c))), ic("l-chevron-left", "go")))))) : null;
@@ -497,9 +502,9 @@
   const courseMeta = c => [nextLine(c), examLine(c)].filter(Boolean).map(l => h("span", { class: "sub" }, l));
   /* one filled button on a screen: the class to learn now */
   function courseBody(c, alone) {
-    const now = alone ? rowsOf(c.key).find(x => !learned(x.id)) : nextLesson();
+    const now = alone ? inProgress() || nextIn(c.key) : nextLesson();
     return [h("div", { class: "row pad-x" }, link("לתרגל מכל ה" + plural(c.unit), "#practice?course=" + c.key), link("בוחן דמה בקורס", "#mock/" + c.key),
-      c.site && h("a", { class: "btn", href: c.site, target: "_blank", rel: "noopener" }, "לאתר הבוחן", ic("l-arrow-up-right", "flip"))), h("ul", { class: "classes" }, rowsOf(c.key).map(x => classItem(x, x === now)))];
+      c.site && h("a", { class: "btn", href: c.site, target: "_blank", rel: "noopener" }, "לאתר הבוחן", ic("l-arrow-up-right", "flip"))), h("ul", { class: "classes" }, byDate(c.key).reverse().map(x => classItem(x, x === now)))];
   }
   function viewMaterial(r) {
     const list = shown(), cur = list.find(c => c.key === r.arg);
@@ -1085,7 +1090,7 @@
 
   /* ---------- the locked site ---------- */
   function viewLock(msg) {
-    root.dataset.view = "lock"; document.title = "לומדים"; $("places").hidden = picker.hidden = true; root.removeAttribute("data-pick"); tools.replaceChildren();
+    root.dataset.view = "lock"; document.title = "לימוד ותרגול"; $("places").hidden = picker.hidden = true; root.removeAttribute("data-pick"); tools.replaceChildren();
     const err = h("p", { class: "err", role: "alert" }, msg || ""), inp = h("textarea", { id: "door", rows: "2", dir: "ltr", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
     const b = btn("פתיחה", async () => {
       if (b.getAttribute("aria-busy") === "true") return;
@@ -1094,7 +1099,7 @@
     }, "primary");
     inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); b.click(); } });
     const paste = navigator.clipboard && navigator.clipboard.readText && btn("הדבקה מהלוח", () => { navigator.clipboard.readText().then(t => { inp.value = t || ""; b.click(); }).catch(() => { inp.focus(); err.textContent = "לא הצלחנו לקרוא מהלוח. לחיצה ארוכה בתיבה ואז הדבקה."; }); });
-    paint(h("div", { class: "page lock" }, h("h1", {}, "לומדים"), h("p", {}, "האתר פתוח לכיתה. אם פתחתם פעם את היום ומחר מהקישור של הקבוצה, הוא נפתח לבד. אם לא, הדביקו כאן את הקישור, פעם אחת במכשיר הזה."), h("label", { for: "door", class: "strong" }, "הקישור מהקבוצה, או סיסמה"), inp, h("div", { class: "row" }, b, paste), err));
+    paint(h("div", { class: "page lock" }, h("h1", {}, "לימוד ותרגול"), h("p", {}, "האתר פתוח לכיתה. אם פתחתם פעם את היום ומחר מהקישור של הקבוצה, הוא נפתח לבד. אם לא, הדביקו כאן את הקישור, פעם אחת במכשיר הזה."), h("label", { for: "door", class: "strong" }, "הקישור מהקבוצה, או סיסמה"), inp, h("div", { class: "row" }, b, paste), err));
   }
 
   /* ---------- keyboard, start ---------- */
