@@ -4,6 +4,8 @@
    The class id is only read here, never written. */
 const Gate = (() => {
   "use strict";
+  /* where the study site stands: היום ומחר loads this file too, from the folder above (its install.js) */
+  const AT = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
   const KEY = "tz-study-k", CLASS = "tzofen-home-v1-drive", enc = new TextEncoder(), dec = new TextDecoder();
   let raw = null, key = null;
   const ub64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -16,7 +18,7 @@ const Gate = (() => {
   /* "gone" = the server says this file is not there any more, "net" = nothing usable came back */
   async function load(url) {
     let r;
-    try { r = await fetch(url, { cache: "no-store" }); } catch (e) { throw new Error("net"); }
+    try { r = await fetch(AT + url, { cache: "no-store" }); } catch (e) { throw new Error("net"); }
     if (!r.ok) throw new Error(r.status === 404 ? "gone" : "net");
     try { return await r.json(); } catch (e) { throw new Error("net"); }
   }
@@ -72,5 +74,25 @@ const Gate = (() => {
     return !!text.trim() && (id ? byClass(id) : byPassword(text));
   }
   const lesson = async file => unlock(await load("content/l/" + file + ".json")), kit = async file => unlock(await load("content/k/" + file + ".json"));
-  return { CLASS, takeLink, index, enter, lesson, kit, classId: () => fromLink || get(CLASS) };
+
+  /* a locked file of the plugin/skill (K = kit of the index, f = one of its files), saved to the device. One download for all of them: the ZIP, and how
+     the course files are put together out of it. A home-screen app on an iPhone has no downloads, so there it goes through the share sheet.
+     -> true = saved, false = closed without saving, "tap" = it came too late for the tap that asked, and the next tap saves it at once */
+  let guide = null;
+  async function save(K, f) {
+    /* whoever has the ZIP sees a small button on the home page in place of the card (kit-next, home.js) */
+    const done = () => { if (f.key === "skill") put("tz-ai-got", K.date || "1"); return true; };
+    if (!guide || guide.file !== K.file) { const k = await kit(K.file); guide = { file: K.file, zip: Uint8Array.from(atob(k.zip), c => c.charCodeAt(0)), make: k.make }; }
+    let data = guide.zip;
+    if (f.key !== "skill") { const file = Core.unzip(guide.zip); data = guide.make[f.key].map(p => typeof p === "string" ? p : dec.decode(file(p.f)).slice(p.a, p.b)).join(""); }
+    const phone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (phone && navigator.canShare) {
+      const file = new File([data], f.name, { type: f.type });
+      if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return done(); } catch (e) { if (e.name === "AbortError") return false; if (e.name === "NotAllowedError") return "tap"; } }
+    }
+    const url = URL.createObjectURL(new Blob([data], { type: f.type })), a = document.createElement("a"); a.href = url; a.download = f.name; a.hidden = true; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 6e4);
+    return done();
+  }
+  return { CLASS, takeLink, index, enter, lesson, save, classId: () => fromLink || get(CLASS) };
 })();

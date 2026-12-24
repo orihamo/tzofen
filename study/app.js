@@ -400,7 +400,7 @@
     const all = [["steps", "l-book-open-text", "ללמוד", many(rows.length, "שיעור אחד", c ? plural(c.unit) : "שיעורים"), "רעיון אחר רעיון, עם דוגמה מהכיתה ושאלה קצרה אחרי כל אחד.", to("#material")],
       ["questions", "l-list-checks", "לתרגל", many(q, "שאלה אחת", "שאלות"), "אחרי כל תשובה רואים למה. מה שטעיתם בו חוזר עד שזוכרים.", c ? "#practice?course=" + c.key : "#session"],
       ["exam", "l-clipboard-check", "להיבחן", c && c.real ? c.real.n + " שאלות, " + c.real.mins + " דקות" : "בוחן דמה", c && c.real ? "בוחן במבנה שהמרצה תיאר בשיעור, עם תוצאה והסברים בסוף." : "עונים על הכול, ורק בסוף רואים תוצאה והסברים.", to("#mock")],
-      ["pdf", "l-file-text", "לקרוא", "סיכומי PDF", "סיכום קצר שלנו לכל שיעור, וגם מה שהכינו בכיתה. בלשונית קורסים.", shared(c)],
+      ["pdf", "l-file-text", "לקרוא", "סיכומי PDF", "סיכום קצר שלנו לכל שיעור, וגם מה שהכינו סטודנטים. בלשונית קורסים.", shared(c)],
       ["ai", "l-message-square-text", "לשאול", "AI שמכיר את השיעורים", "Gemini, Claude או ChatGPT עם כל מה שנלמד, ומדריך קצר לשימוש טוב ב-AI.", "#ai"]];
     all.sort((a, b) => likes.includes(b[0]) - likes.includes(a[0]));
     return h("section", {}, h("h2", { class: "over" }, c ? "מה מחכה לכם בקורס הזה" : "מה אפשר לעשות כאן"), h("ul", { class: "offers" }, all.map(([id, icon, name, count, text, href]) => h("li", {}, h("a", { class: "offer", href }, ic(icon), h("span", { class: "tx" }, h("b", {}, name), h("span", { class: "of-n" }, count), h("span", { class: "sub" }, text), likes.includes(id) ? h("span", { class: "of-like" }, ic("l-check"), "ככה נוח לכם ללמוד") : null))))));
@@ -792,25 +792,9 @@
   }
   const askBtn = (L, cls) => btn([ic("l-message-square-text"), "לשאול AI על ה" + course(L.course).unit], () => askAI(L), cls);
 
-  /* a locked file of the guide, saved to the device. A home-screen app on an iPhone has no downloads, so there it goes through the share sheet */
-  let guide = null;                                       // the ZIP and how the course files are put together out of it: one download for all of them
-  async function saveKit(f) {
-    if (!guide) { const k = await Gate.kit(IDX.kit.file); guide = { zip: Uint8Array.from(atob(k.zip), c => c.charCodeAt(0)), make: k.make }; }
-    let data = guide.zip;
-    if (f.key !== "skill") { const file = Core.unzip(guide.zip), dec = new TextDecoder(); data = guide.make[f.key].map(p => typeof p === "string" ? p : dec.decode(file(p.f)).slice(p.a, p.b)).join(""); }
-    const blob = new Blob([data], { type: f.type });
-    const phone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (phone && navigator.canShare) {
-      const file = new File([blob], f.name, { type: f.type });
-      if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === "AbortError") return false; } }
-    }
-    const url = URL.createObjectURL(blob), a = h("a", { href: url, download: f.name, class: "sr" }); document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 6e4);
-    return true;
-  }
   const mb = n => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + "KB" : (n / 1e6).toFixed(1) + "MB";
   function kitBtn(f, text, cls, after) {
-    const b = btn([ic("l-package"), h("span", {}, text, " ", h("bdi", { dir: "ltr", class: "sub" }, mb(f.size)))], () => begin(b, async () => { if (await saveKit(f)) { b.classList.add("did"); say(f.name + " נשמר"); if (after) after(); } }), cls);
+    const b = btn([ic("l-package"), h("span", {}, text, " ", h("bdi", { dir: "ltr", class: "sub" }, mb(f.size)))], () => begin(b, async () => { const r = await Gate.save(IDX.kit, f); if (r === "tap") say("הקובץ מוכן. לחצו שוב לשמירה"); else if (r) { b.classList.add("did"); say(f.name + " נשמר"); if (after) after(); } }), cls);
     return b;
   }
   const steps = list => h("ol", { class: "how-to" }, list.map(t => h("li", {}, h("span", {}, t))));
@@ -844,7 +828,7 @@
         h("div", { class: "card folds" },
           fold("l-book-open-text", "Gemini", K.gem ? "כפתור אחד, ומתעדכן לבד" : "צ'אט מוכן שבונים פעם אחת", K.gem ? [h("p", {}, "פותחים את העוזר של צופן ושואלים. הוא קורא את הקבצים מהדרייב של הכיתה, ולכן תמיד יש לו את הגרסה האחרונה."), h("a", { class: "btn primary", href: K.gem, target: "_blank", rel: "noopener noreferrer" }, "לפתוח את העוזר", ic("l-external-link"))]
             : [steps(["מורידים את הקובץ הכללי ואת הקבצים של הקורסים.", ["ב-", en("gemini.google.com"), " פותחים Gem חדש."], "מצרפים את הקבצים בחלק של הידע, ושומרים."]), pack()], true),
-          fold("l-puzzle", "Claude", "מדריך שמותקן בחשבון שלכם", [steps(["מורידים את הקובץ. לא פותחים אותו.", ["במחשב, ב-", en("claude.ai"), ": ", en("Customize"), ", ואז ", en("Skills"), "."], ["לוחצים על +, ואז ", en("Create skill"), " ו-", en("Upload a skill"), ", ובוחרים את הקובץ."], "שואלים כרגיל. Claude מזהה לבד שמדובר בצופן."]), zip && kitBtn(zip, old ? "להוריד את הגרסה החדשה" : "להוריד ל-Claude", "wide", had)]),
+          fold("l-puzzle", "Claude", "מדריך שמותקן בחשבון שלכם", [steps(["מורידים את הקובץ במחשב. לא פותחים אותו.", ["גוררים אותו לצ'אט חדש ב-", en("Claude"), ", כותבים \"תתקין לי את הפלאגין הזה\" ושולחים."], ["כשמופיע ", en("Save plugin"), ", לוחצים עליו."], "פותחים צ'אט חדש ושואלים כרגיל."]), h("p", { class: "sub" }, "לא הופיע הכפתור? ב-", en("Claude"), " נכנסים אל ", en("Customize"), ", משם ", en("Skills"), ", לוחצים על + ובוחרים ", en("Upload a skill"), "."), zip && kitBtn(zip, old ? "להוריד את הגרסה החדשה" : "להוריד ל-Claude", "wide", had)]),
           fold("l-message-circle", "ChatGPT", "מצרפים קבצים לשיחה", [steps(["מורידים את הקובץ הכללי ואת הקובץ של הקורס.", "בשיחה חדשה לוחצים על + ומצרפים את שניהם.", "שואלים. כדאי לשמור את השיחה ולחזור אליה."]), K.gem ? pack() : h("p", { class: "sub" }, "הקבצים הם אותם קבצים שמופיעים למעלה, ב-Gemini.")])),
         h("div", { class: "card pad stack-s can" }, h("h3", {}, "מה אפשר לבקש ממנו"), h("ul", { class: "ilist" }, CAN.map(([i, t]) => h("li", {}, ic(i), h("span", { text: t })))))) : null,
       h("section", {}, h("h2", { class: "over" }, "איך להוציא מ-AI יותר"), h("div", { class: "card folds" },
@@ -1005,7 +989,7 @@
         h("div", { class: "row" }, link(over ? "לתוצאה" : "להמשיך את המבחן", "#exam", "primary"), btn("לוותר עליו", () => openSheet("לוותר על המבחן?", h("p", {}, "התשובות שעניתם יימחקו."), [btn("לא, להשאיר", () => closeSheet(), "primary"), btn("לוותר עליו", () => closeSheet(() => { S.mock = null; save(); show(); }))])))),
       h("div", { class: "stack-l" + (c && A(c.test).length ? " beside" : "") }, c ? [todo(c), said(c)] : null, h("section", {}, h("h2", { class: "over", id: "mock-t", tabindex: "-1" }, "בוחן דמה"), h("p", { class: "sub over-n" }, "עונים על הכול, והתשובות וההסברים מופיעים רק בסוף."), h("ul", { class: "grid top-a" }, list.map(c => mockTile(c, c.key === rt.arg)))),
       h("section", {}, h("h2", { class: "over" }, "תוצאות"), S.mocks.some(r => !pick() || r.course === pick()) ? h("ul", { class: "card rows" }, S.mocks.map((r, i) => (!pick() || r.course === pick()) && h("li", {}, h("a", { class: "lrow", href: "#review/" + i }, h("span", { class: "l-main" }, h("span", {}, mockName(r)), h("span", { class: "sub" }, num(Core.dm(Core.ymd(new Date(r.date)))), ", " + length(r.ms))), h("b", { class: "num" }, r.right + "/" + r.n), ic("l-chevron-left", "go"))))) : h("p", { class: "sub" }, "עוד לא עשיתם בוחן דמה" + (pick() ? " בקורס הזה." : ".")))),
-      c ? [stand(c), quick(c), h("section", {}, h("h2", { class: "over" }, "סיכומים"), h("ul", { class: "card rows" }, h("li", {}, h("a", { class: "lrow", href: shared(c) }, ic("l-file-text"), h("span", { class: "l-main" }, h("b", {}, "סיכומי PDF וסיכומים שהכינו בכיתה"), h("span", { class: "sub" }, "הכול במקום אחד, בהיום ומחר, בלשונית קורסים")), ic("l-chevron-left", "go")))))] : null);
+      c ? [stand(c), quick(c), h("section", {}, h("h2", { class: "over" }, "סיכומים"), h("ul", { class: "card rows" }, h("li", {}, h("a", { class: "lrow", href: shared(c) }, ic("l-file-text"), h("span", { class: "l-main" }, h("b", {}, "סיכומי PDF וסיכומים מהסטודנטים"), h("span", { class: "sub" }, "הכול במקום אחד, בהיום ומחר, בלשונית קורסים")), ic("l-chevron-left", "go")))))] : null);
   }
   const mockName = m => (m.real ? "כמו במבחן, " : "") + course(m.course).name;
   const length = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return many(m, "דקה אחת", "דקות"); };

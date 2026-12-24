@@ -78,7 +78,7 @@ const word = x => (x.k==="file" ? TYPES : SITES)[x.x] || (x.k==="file" ? "קוב
 const first = s => s.split(" ")[0];
 function rowHtml(x,now){
   const fresh=now-x.at<3*DAY, credit=x.by && x.by!==x.n;
-  const sub=[word(x), x.d ? "שיעור "+dm(x.d) : "", credit ? "מאת "+esc(x.by) : "", credit && first(x.by)===first(x.n) ? "" : 'הועלה ע"י '+esc(x.n), !x.chk && !x.hid ? "עוד לא נבדק" : ""].filter(Boolean).map(iso).join(" · ");
+  const sub=[O.course==="*" ? esc(((O.courses||[]).find(c=>c.key===x.c)||{}).name||"כללי") : "", word(x), x.d ? "שיעור "+dm(x.d) : "", credit ? "מאת "+esc(x.by) : "", credit && first(x.by)===first(x.n) ? "" : 'הועלה ע"י '+esc(x.n), !x.chk && !x.hid ? "עוד לא נבדק" : ""].filter(Boolean).map(iso).join(" · ");
   const pic=x.k==="link" && x.x==="site" && x.p ? `<img class="upl-p" alt="" width="72" height="54" data-pic="${x.id}"${PICS[x.id]?` src="${PICS[x.id]}"`:""}>` : "";
   const body=pic+`<span class="hub-t"><b>${iso(esc(x.t))}${fresh && !x.hid?'<span class="tag"><span class="sr"> </span>חדש</span>':""}</b><small>${x.hid?iso("הוסתר, ואורי בודק אותו. רק אתם רואים את השורה הזאת."):sub}</small></span>`;
   const main=x.hid ? `<div class="hub-r upl-r">${body}</div>` : `<a class="hub-r upl-r${pic?" has-p":""}" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${body}</a>`;
@@ -105,7 +105,7 @@ function refocus(){
 function paint(){
   if (!O || !LIST){ root.hidden=true; return }
   const sec=O.mount && O.mount.closest("[data-upl-sec]"); root.hidden=false; if (sec) sec.hidden=false;   // a section that holds nothing but this block stays hidden until now
-  const now=Date.now(), xs=LIST.filter(x=>x.c===O.course).sort((a,b)=>b.at-a.at), some=ALL ? xs : xs.slice(0,SHOW);
+  const now=Date.now(), xs=LIST.filter(x=>O.course==="*" || x.c===O.course).sort((a,b)=>b.at-a.at), some=ALL ? xs : xs.slice(0,SHOW);
   const h=(some.length ? `<ul class="hub-c">${some.map(x=>rowHtml(x,now)).join("")}</ul>` : "")+(xs.length>some.length ? `<button type="button" class="linkbtn upl-all">עוד ${xs.length-some.length===1?"פריט אחד":xs.length-some.length+" פריטים"}</button>` : "");
   if (h!==drawn){
     const a=document.activeElement, li=a && root.contains(a) && a.closest("[data-id]");
@@ -184,7 +184,7 @@ function fillDates(){
   F.date.value=!xs.length ? "" : old && [...F.date.options].some(o=>o.value===old) ? old : "-";   // the class is always a choice, never a guess
   F.date.closest("[data-f]").hidden=!xs.length;
 }
-function fillCourses(){ const old=F.course.value; F.course.replaceChildren(opt("","כללי, לא לקורס אחד"),...(O.courses||[]).map(c=>opt(c.key,c.name))); F.course.value=old; if (F.course.selectedIndex<0) F.course.value="" }
+function fillCourses(){ const old=F.course.value; F.course.replaceChildren(...(O.course==="*" ? [opt("-","בחרו קורס")] : []),opt("","כללי, לא לקורס אחד"),...(O.courses||[]).map(c=>opt(c.key,c.name))); F.course.value=old; if (F.course.selectedIndex<0) F.course.value="" }
 function paintKind(){
   const x=KINDS[kindOf()], f=isFile(); dlg.querySelector("[data-f=file]").hidden=!f; dlg.querySelector("[data-f=url]").hidden=f;
   $(f?"file-h":"url-h").textContent=x.hint; if (!f) return;
@@ -216,6 +216,7 @@ function read(){
   if (k==="file"){ if (!FILE) bad.push(["file","file"]); else if (!(extOf(FILE) in TYPES)) bad.push(["file","type"]); else if (FILE.size>MAX) bad.push(["file","big"]); else if (!FILE.size) bad.push(["file","empty"]) }
   else { q.url=address(F.url.value); if (q.url) setKind(kindAt(q.url)); else bad.push(["url","url"]) }
   if (q.title.length<2) bad.push(["title","title"]);
+  if (q.course==="-") bad.push(["course","course"]);   // from the list of every course: the course is a choice, never a guess
   if (q.date==="-") bad.push(["date","date"]);
   if (q.name.length<2) bad.push(["name","name"]);
   for (const [id,code] of bad) err(id,code);
@@ -326,7 +327,7 @@ dlg.addEventListener("close",()=>{ if (!$("done").hidden) fresh() });
 function open(){
   if (!O) return;
   if (!dlg.isConnected) document.body.appendChild(dlg);
-  if (!JOB){ fillCourses(); if (!FILE && !F.url.value && !F.title.value){ F.course.value=O.course; if (F.course.selectedIndex<0) F.course.value="" } fillDates(); if (!F.name.value) F.name.value=sget("tzup-name")||""; paintKind() }
+  if (!JOB){ fillCourses(); if (!FILE && !F.url.value && !F.title.value){ F.course.value=O.course==="*" ? "-" : O.course; if (F.course.selectedIndex<0) F.course.value="" } fillDates(); if (!F.name.value) F.name.value=sget("tzup-name")||""; paintKind() }
   if (!dlg.open) dlg.showModal();
 }
 
@@ -338,6 +339,7 @@ function init(o){
   if (!old || old.url!==O.url || old.proof!==O.proof) LIST=null;
   if (!old || old.course!==O.course){ ALL=false; ASK=null }
   if (root.parentNode!==O.mount) O.mount.appendChild(root);
+  if ((add.nextElementSibling===inBox)!==!!O.top) root.insertBefore(add, O.top ? inBox : inBox.nextSibling);   // in the list of every course the button comes first
   paint(); refocus();
   if (!old || Date.now()-at0>(LIST?10:5)*60e3) later(load);
   return {open, refresh:load};

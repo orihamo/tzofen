@@ -346,10 +346,10 @@ function lecturerOf(key){
   return key==="biblio" ? (L[(S&&S.biblio)||""]||null) : L;
 }
 function ltrTimes(t){ return esc(t).replace(/\d\d:\d\d-\d\d:\d\d/g, m=>`<span class="num nb" dir="ltr">${m}</span>`) }
-function lecturerHtml(key){
+function lecturerHtml(key,id){
   const l=lecturerOf(key); if (!l) return "";
-  return `<p class="m"><b>מרצה</b><span>${esc(l.name)}${l.hours?`<br>שעת קבלה: ${ltrTimes(l.hours)}`:""}${l.email?`<br><a href="mailto:${esc(l.email)}" dir="ltr">${esc(l.email)}</a>`:""}${l.note?`<br>${bidi(l.note)}`:""}</span></p>`+
-    (l.attend?`<p class="m"><b>נוכחות</b><span>${bidi(l.attend)}</span></p>`:"");
+  return `<details class="m-lec" data-k="lec-${esc(id)}"><summary>מרצה${l.attend?" ונוכחות":""}${ICON.chev}</summary><p class="m"><b>מרצה</b><span>${esc(l.name)}${l.hours?`<br>שעת קבלה: ${ltrTimes(l.hours)}`:""}${l.email?`<br><a href="mailto:${esc(l.email)}" dir="ltr">${esc(l.email)}</a>`:""}${l.note?`<br>${bidi(l.note)}`:""}</span></p>`+
+    (l.attend?`<p class="m"><b>נוכחות</b><span>${bidi(l.attend)}</span></p>`:"")+"</details>";
 }
 function bidi(raw){
   const parts=String(raw??"").split(/([A-Za-z][A-Za-z0-9 .,:;'&\/-]*[A-Za-z0-9.]|\d{1,2}:\d\d\s*-\s*\d{1,2}:\d\d|\d+(?:[.,]\d+)?(?:\s*[-\u2013]\s*\d+(?:[.,]\d+)?)+%?|\d+%)/);
@@ -393,7 +393,7 @@ function countHtml(s,state,P){
 function rowHtml(s,state,P,pfx){
   const key=(pfx||"")+s.uid;   // the Week view keeps its own open and closed rows, so a row opened on Today does not open twice
   const hl = s===P.hl || state==="live";
-  const lect = lecturerHtml(s.course.key);
+  const lect = lecturerHtml(s.course.key,key);
   const info = lessonHtml(s.lesson);
   const more = countHtml(s,state,P) + actionsHtml(s,hl,state) + (state==="past" ? "" : zoomNote(s)) + (s.note ? `<p class="m solo">${bidi(s.note)}</p>` : "") + (info||lect ? (info ? info.replace(/<\/div>$/, lect+"</div>") : `<div class="m-list">${lect}</div>`) : "");
   const tag = state==="live" ? `<span class="sr">, עכשיו</span>` : (state==="next"||state==="soon") ? `<span class="sr">, הבא</span>` : "";
@@ -651,7 +651,7 @@ function renderToday(now,list,dls){
   const ws=weekStart(now.date);
   document.getElementById("t-strip").innerHTML=`<header class="sec-h"><h2>השבוע</h2><p>${range(ws,addDays(ws,6))}</p></header><div class="strip-card">${stripHtml(ws,list,now,dls,null)}</div>`;
   const main=document.getElementById("t-main"), side=document.getElementById("t-dl");
-  if (!S){ main.innerHTML=emptyState(); side.innerHTML=""; return }
+  if (!S){ HOME.top([]); main.innerHTML=emptyState(); side.innerHTML=""; return }
   const P=plan(list), tmr=addDays(now.date,1);
   const D=P.first ? P.first.date : null;
   const parts=[];
@@ -670,6 +670,7 @@ function renderToday(now,list,dls){
   // due within 48 hours: first thing on the page (after parking on the way to campus)
   const hot=dls.filter(upcoming);
   if (hot.length) parts.push(`<div>${hot.map(alertHtml).join("")}</div>`);
+  HOME.top(parts);
   // today and tomorrow, when they have nothing to show, become quiet lines, in day order
   const lines=[], plain=[];
   for (const [iso,label] of [[now.date,"היום"],[tmr,"מחר"]]){
@@ -984,7 +985,7 @@ const LINK_WORD={notebook:"NotebookLM", video:"סרטון", file:"קובץ"};
 function linkHref(x){ const own=x.f==="ours" && x.k==="site" ? studyOf({url:x.u}) : null; return own ? studyHref(own) : x.u }
 function linkRow(x,o){
   o=o||{}; const word=x.k==="file" && x.s ? "" : LINK_WORD[x.k]||"";   // "PDF" already says it is a file
-  return hubRow({href:linkHref(x), t:x.t, pic:x.p, s:[o.course||"", word && !x.s.includes(word) ? word : "", esc(x.s), x.f==="class" && !o.inClass ? "מהכיתה" : "", esc(x.b||""), o.date && x.d ? dm(x.d) : ""]});
+  return hubRow({href:linkHref(x), t:x.t, pic:x.p, s:[o.course||"", word && !x.s.includes(word) ? word : "", esc(x.s), x.f==="class" && !o.inClass ? "מהסטודנטים" : "", esc(x.b||""), o.date && x.d ? dm(x.d) : ""]});
 }
 const isClassItem = x => x.f==="class" && x.k!=="site", isOfficial = x => x.k==="official" || x.f==="official" && x.k!=="site";
 function sitesOf(k){
@@ -1021,14 +1022,15 @@ function lessonOf(g){
 const fileRank = f => /פורמט ישן|גרסה/.test(f[0]) ? 3 : /^סיכום( פשוט)?$/.test(f[0]) ? 0 : f[1]==="pdf" && (f[3]||[]).some(Boolean) ? 1 : 2;
 const mainFile = g => g[3].slice().sort((a,b)=>fileRank(a)-fileRank(b))[0];
 function versionOf(k,f,v){ const i=(f[3]||[]).indexOf(v), e=i<0 ? null : libExact(k,(f[4]||[])[i]); return e && e.exact==="file" ? e.href : "" }
-function lessonRows(k){
+function lessonRows(k,all){   // all = [date, row] for the list of every course, with the name of the course
   return filesOf(k).filter(g=>g[0]==="summaries" && g[3].length).map(g=>({g, l:lessonOf(g)}))
     .sort((a,b)=>b.l.d.localeCompare(a.l.d) || b.g[2]-a.g[2]).map(({g,l})=>{
       const f=mainFile(g), one=libExact(k,(f[4]||[])[0]), folder=one?one.href:libHref(k,g[2],"summaries");
       let b=["נייד","מחשב"].map(v=>[versionOf(k,f,v),v]).filter(x=>x[0]);
       if (!b.length && folder) b=[[folder, one && one.exact==="file" ? "פתיחת הסיכום" : "לתיקיית השיעור"]];
-      return `<div class="hub-l"><span class="hub-t">${l.tag?`<small>${esc(l.tag)}</small>`:""}<b>${iso(esc(l.t))}</b></span><span class="hub-b">`+
+      const tag=[all?shortOf(k):"",l.tag].filter(Boolean).join(" · "), h=`<div class="hub-l"><span class="hub-t">${tag?`<small>${esc(tag)}</small>`:""}<b>${iso(esc(l.t))}</b></span><span class="hub-b">`+
         b.map(([u,v])=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(v+": "+l.t)}, נפתח בדרייב">${v}</a>`).join("")+`</span></div>`;
+      return all ? [l.d,h] : h;
     });
 }
 
@@ -1103,7 +1105,7 @@ function allPage(now,sess,dls,day){
     upSec(classSec(""))+hubSec("נוסף לאחרונה", hubList(recentRows(C_ORDER.mine))));
 }
 const classSec = k => { const r=classRows(k), n=r.length>8 ? 6 : r.length;
-  return hubSec("מהכיתה", hubList(r.slice(0,n))+(r.length>n ? `<details class="hub-more" data-k="class"><summary>עוד ${r.length-n} מהכיתה${ICON.chev}</summary>${hubList(r.slice(n))}</details>` : ""), "הכינו סטודנטים. כדאי לבדוק מול החומר."); };
+  return hubSec("מהסטודנטים", hubList(r.slice(0,n))+(r.length>n ? `<details class="hub-more" data-k="class"><summary>עוד ${r.length-n} מהסטודנטים${ICON.chev}</summary>${hubList(r.slice(n))}</details>` : ""), "כדאי לבדוק מול החומר."); };
 
 function coursePage(k,now,sess,dls,day){
   const c=Object.values(DATA.courses).find(c=>c.key===k)||{}, name=c.name||k, mine=C_ORDER.mine.includes(k);
@@ -1121,7 +1123,7 @@ let UP_PROOF="";
 async function upOpen(){ if (!DATA.uploads || !window.TZUP || !DRIVE_ID || UP_PROOF) return; UP_PROOF=await TZUP.proof(DRIVE_ID); if (UP_PROOF) render(true) }
 function upSec(html){
   if (!UP_PROOF) return html;
-  const sec=html || hubSec("מהכיתה"," ","הכינו סטודנטים. כדאי לבדוק מול החומר.").replace("<section","<section hidden");
+  const sec=html || hubSec("מהסטודנטים"," ","כדאי לבדוק מול החומר.").replace("<section","<section hidden");
   return sec.replace("<section","<section data-upl-sec").replace(/<\/section>$/,'<div id="upl-mount"></div></section>');
 }
 function upClasses(now){
@@ -1135,7 +1137,7 @@ function upClasses(now){
 }
 function upMount(k,now){
   const m=document.getElementById("upl-mount"); if (!m) return;
-  TZUP.init({mount:m, course:k, courses:Object.values(DATA.courses).map(c=>({key:c.key, name:c.name})), classes:upClasses(now), proof:UP_PROOF, url:DATA.uploads});
+  TZUP.init({mount:m, course:k, top:!!HOME.view, courses:Object.values(DATA.courses).map(c=>({key:c.key, name:c.name})), classes:upClasses(now), proof:UP_PROOF, url:DATA.uploads});
 }
 
 function renderPrep(now,list,dls){
@@ -1147,16 +1149,16 @@ function renderPrep(now,list,dls){
     mine:!!s.mine, where:(s.course&&s.course.place)||"", lesson:s.lesson||{}, change:CHANGES[s.date]||"", ref:s}));
   const cur=C_ORDER.mine.includes(PICK) || C_ORDER.others.includes(PICK) ? PICK : "";   // a kept course that is gone (settings changed) shows "הכול", and comes back with it
   CB.draw(cur);
-  find.hidden=!!cur || !(libReady() || VAULT_WAIT);   // its place is kept while the key is being tried, so nothing jumps
-  v.innerHTML = cur ? coursePage(cur,now,sess,dls,day) : LIB_Q.trim() && !find.hidden ? findHtml(now) : allPage(now,sess,dls,day);
-  upMount(cur,now);
+  find.hidden=!!cur || !!HOME.view || !(libReady() || VAULT_WAIT);   // its place is kept while the key is being tried, so nothing jumps
+  v.innerHTML = HOME.view ? HOME.page(cur) : cur ? coursePage(cur,now,sess,dls,day) : LIB_Q.trim() && !find.hidden ? findHtml(now) : allPage(now,sess,dls,day);
+  upMount(HOME.view && !cur ? "*" : cur, now);
 }
 document.getElementById("lib-q").addEventListener("input",e=>{ LIB_Q=e.target.value; if (S) renderPrep(nowIL(),sessionsFor(S),deadlinesFor(S)) });
 
 function setPick(k,how){
   if (k===PICK){ CB.settle(); return }
   const order=CB.order(), from=order.indexOf(k)>order.indexOf(PICK) ? -18 : 18, bar=document.getElementById("cbar"), v=document.getElementById("c-body");
-  PICK=k; try{ localStorage.setItem(PICKKEY,k) }catch(e){}
+  PICK=k; paintH1(); if (!HOME.view) try{ localStorage.setItem(PICKKEY,k) }catch(e){}
   if (k && LIB_Q){ LIB_Q=""; document.getElementById("lib-q").value="" }
   if (how!=="back" && HS.ready) try{ history[how==="row"?"pushState":"replaceState"](hsState("prep"),"",location.href) }catch(e){}
   render(true); studyTab();
@@ -1217,10 +1219,10 @@ const CB=(()=>{
 const H1_NAME={today:"היום ומחר", week:"השבוע", prep:"קורסים", dl:"דדליינים"};
 function paintH1(){
   const now=nowIL(), d=new Date(now.date+"T12:00:00Z"), h=document.getElementById("today-long");
-  const html=`<span class="h1-t">${H1_NAME[TAB]||H1_NAME.today}</span><small class="h1-d">יום ${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ב${MONTHS[d.getUTCMonth()]}</small>`;
+  const html=`<span class="h1-t">${TAB==="prep"&&HOME.name||H1_NAME[TAB]||H1_NAME.today}</span><small class="h1-d">יום ${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ב${MONTHS[d.getUTCMonth()]}</small>`;
   if (h.dataset.k!==html){ h.dataset.k=html; h.innerHTML=html }
 }
-const UI_ROOTS="#t-main,#t-dl,#t-strip,#v-week,#v-dl,#v-prep";
+const UI_ROOTS="#t-hot,#t-main,#t-dl,#t-strip,#v-week,#v-dl,#v-prep";
 const attrq = v => String(v).replace(/["\\]/g,"\\$&");
 function detKey(d){ const k=d.dataset.k||d.dataset.pk||d.id; if (!k) return ""; const r=d.closest(UI_ROOTS); return r ? r.id+"/"+k : "" }
 function uiSnapshot(){
@@ -1284,14 +1286,14 @@ const TABS=["today","week","prep","dl"];   // the tabs of this page; לומדי�
 function setTab(t,focus){
   t=tabName(t); if (!TABS.includes(t)) return;
   if (t!==TAB){ SCROLLS[TAB]=window.scrollY; hsTab(t) }
-  TAB=t; paintH1();
+  HOME.leave(t); TAB=t; paintH1();
   for (const k of TABS){
     const b=document.getElementById("tab-"+k), on=k===t;
     b.setAttribute("aria-selected",on); b.tabIndex=on?0:-1;
     document.getElementById("v-"+k).hidden=!on;
   }
   if (focus) document.getElementById("tab-"+t).focus();
-  if (t==="prep") prepSeen();
+  if (t==="prep" && !HOME.view) prepSeen();
   render(true);   // the view that just opened is built now (the other views are empty)
   studyTab();
   parkOnView();
@@ -1339,7 +1341,7 @@ document.addEventListener("click",e=>{
   const tab=t.closest(".tab");
   if (tab && tab.tagName==="A") return;   // לומדים is a normal link
   const pk=t.closest("button[data-pick]"); if (pk){ setPick(pk.dataset.pick,"row"); return }
-  if (tab){ const k=tab.id.slice(4); if (k===TAB) window.scrollTo({top:0,behavior:REDUCED.matches?"auto":"smooth"}); else setTab(k); return }
+  if (tab){ const k=tab.id.slice(4); if (k===TAB && !HOME.view) window.scrollTo({top:0,behavior:REDUCED.matches?"auto":"smooth"}); else setTab(k); return }
   const head=t.closest("button.row-h");
   if (head){
     const li=head.closest(".row"), open=!li.classList.contains("open"), uid=li.dataset.uid;
@@ -1545,7 +1547,7 @@ function hsSync(){
   }
 }
 function hsLater(){ if (!HS.timer) HS.timer=setTimeout(hsSync,0) }
-const hsState = t => t==="prep" ? {tz:"tab",t,c:PICK} : {tz:"tab",t};   // the entry of קורסים also knows which course it shows
+const hsState = t => t==="prep" ? {tz:"tab",t,c:PICK,v:HOME.view} : {tz:"tab",t};   // the entry of קורסים also knows which course it shows
 function hsTab(t){
   if (HS.skip || !HS.ready) return;
   try{
@@ -1566,7 +1568,7 @@ addEventListener("popstate",e=>{
   if (st && st.tz==="sheet"){ HS.ign++; try{ history.back() }catch(x){ HS.ign=0 } return }   // forward onto a sheet that is gone: step back off it
   if (st && st.tz==="tab" && TABS.includes(st.t)){
     const c=st.t==="prep" && typeof st.c==="string" ? st.c : PICK;
-    if (st.t!==TAB){ PICK=c; HS.skip=true; try{ setTab(st.t,false) } finally { HS.skip=false } }
+    if (st.t!==TAB){ HOME.from(st,c); HS.skip=true; try{ setTab(st.t,false) } finally { HS.skip=false } }
     else if (st.t==="prep" && c!==PICK) setPick(c,"back");
   }
 });
@@ -1816,7 +1818,8 @@ function openIcs(){
 }
 
 const UPDATES=[
-  {id:"2026-12-23-c", date:"2026-12-23", tab:"קורסים", text:"כל מה שיש על קורס נמצא במקום אחד: השיעור והמבחן הבאים, אתרי לימוד, סיכום לכל שיעור לנייד ולמחשב, חומרים מהכיתה, קישורים רשמיים והקלטות. הספרייה עברה לכאן: בכל קורס יש \"כל הקבצים\", וב\"הכול\" יש חיפוש בכל החומרים."},
+  {id:"2026-12-24", date:"2026-12-24", tab:"היום", text:"הפלאגין/סקיל של צופן יורד מהעמוד הראשון בלחיצה אחת, עם הוראות ל-Claude, ל-ChatGPT ול-Gemini. לידו: כל הסיכומים, תרגול למבחן ומה שסטודנטים הכינו."},
+  {id:"2026-12-23-c", date:"2026-12-23", tab:"קורסים", text:"כל מה שיש על קורס נמצא במקום אחד: השיעור והמבחן הבאים, אתרי לימוד, סיכום לכל שיעור לנייד ולמחשב, חומרים מהסטודנטים, קישורים רשמיים והקלטות. הספרייה עברה לכאן: בכל קורס יש \"כל הקבצים\", וב\"הכול\" יש חיפוש בכל החומרים."},
   {id:"2026-12-23-b", date:"2026-12-23", tab:"לומדים", text:"אתר הלימוד שלנו במקום התרגול היומי: שיעור צעד אחר צעד, שאלות עם הסבר ובוחן דמה. ההתראה על התרגול היומי הופסקה, ושאר ההתראות ממשיכות כמו שבחרתם."},
   {id:"2026-12-23-a", date:"2026-12-23", tab:"עוד", text:"בטלפון, הכפתור עוד עבר לראש הדף, ליד ההגדרות."},
   {id:"2026-12-04-a", date:"2026-12-04", tab:"דדליינים", text:"במבחנים ובבחנים, המבחן הקרוב ביותר מסומן. לבוחן האמצע בביטחון הלאומי יש כפתור לאתר הלימוד: מדריך לימוד, כרטיסים, שאלות תרגול, בוחן דמה ופרקי וידאו."},
@@ -1877,6 +1880,7 @@ HS.skip = true;
   const t1 = t0 && TABS.includes(t0) ? t0 : hs && hs.tz === "tab" && TABS.includes(hs.t) ? hs.t : "";
   if (hashParam("t") === "lib") PICK = "";   // the library was a search over all the courses: that is "הכול"
   if (t0 === "prep" && Object.values(DATA.courses).some(c => c.key === hashParam("c"))){ PICK = hashParam("c"); try{ localStorage.setItem(PICKKEY, PICK) }catch(e){} }   // לומדים leads to the same course
+  if (!t0 && t1==="prep" && hs.v) HOME.from(hs,hs.c||"");
   if (t1) setTab(t1); else studyTab();
 }
 HS.skip = false;
