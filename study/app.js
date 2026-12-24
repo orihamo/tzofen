@@ -8,7 +8,15 @@
   const LET = ["א", "ב", "ג", "ד"], DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
   const RM = matchMedia("(prefers-reduced-motion: reduce)"), WIDE = matchMedia("(min-width:1000px)");
   const $ = id => document.getElementById(id), root = document.documentElement, main = $("main"), sheet = $("sheet"), live = $("live"), tools = $("tools");
-  const EASE = "cubic-bezier(.2,.9,.25,1)", NET = "אין חיבור כרגע. נסו שוב כשיש רשת.";
+  const EASE = "cubic-bezier(.2,.9,.25,1)", lag = () => navigator.onLine === false ? "אין חיבור כרגע. זה ימשיך לבד כשהוא יחזור." : "זה לוקח יותר מהרגיל, וימשיך לבד.";
+  /* without a network there is nothing to press and nothing to read about it: what was asked for goes on by itself, when the phone has a network
+     again, when the page comes back to the front, and every few seconds in between */
+  const back = () => new Promise(ok => {
+    const go = () => { if (document.hidden) return; clearInterval(t); removeEventListener("online", go); document.removeEventListener("visibilitychange", go); ok(); }, t = setInterval(go, 5000);
+    addEventListener("online", go); document.addEventListener("visibilitychange", go);
+  });
+  const waiting = more => h("div", { class: "wait" }, h("h1", {}, "עוד רגע"), h("p", { role: "status" }, lag()), more);
+  const bug = e => { if (!/^(net|gone|locked|door)$/.test(e.message)) console.error(e); };
   const UNOFFICIAL = "לא רשמי. נכתב על ידי סטודנט לפי מה שנאמר בכיתה, וייתכנו טעויות. כשחשוב, בודקים מול המרצה.";
   const today = () => Core.ymd(new Date());
 
@@ -93,7 +101,7 @@
     if (!LES[lid]) LES[lid] = (async () => {
       const get = async () => { const r = row(lid); if (!r) throw new Error("gone"); return Gate.lesson(r.file); };
       let L;
-      try { L = await get(); } catch (e) { if (e.message === "net") throw e; const ix = await Gate.index(); if (ix) setIndex(ix); L = await get(); }   // published again while the page was open
+      try { L = await get(); } catch (e) { if (e.message === "net") throw e; const ix = await Gate.index(); if (!ix) throw new Error("door"); setIndex(ix); L = await get(); }   // published again while the page was open
       L.quiz.forEach(q => { const x = Core.fromQuiz(L, q); QS[x.ref] = x; });
       return L;
     })().catch(e => { delete LES[lid]; throw e; });
@@ -267,7 +275,8 @@
     if ((S.pick || asked || route.name === "home" || route.name === "mock") && route.arg && S.pick !== route.arg && PICKS.includes(route.name) && rowsOf(route.arg).length) { S.pick = route.arg; save(); }   // a link to another course moves the bar with it
     asked = false;
     chrome(); tools.replaceChildren();
-    const slow = setTimeout(() => { if (mine === turn) paint(h("div", { class: "wait", role: "status" }, h("p", {}, "טוענים")), true); }, 180);
+    const again = first === "again";                       // the waiting screen stands while it tries once more
+    const slow = again ? 0 : setTimeout(() => { if (mine === turn) paint(h("div", { class: "wait", role: "status" }, h("p", {}, "טוענים")), true); }, 180);
     try {
       const node = await VIEWS[route.name](route);
       if (mine !== turn) return;
@@ -276,9 +285,16 @@
     } catch (e) {
       if (mine !== turn) return;
       clearTimeout(slow);
-      const gone = e.message !== "net";
-      paint(h("div", { class: "wait" }, h("h1", {}, gone ? "זה לא נמצא" : "זה לא נטען"), h("p", {}, gone ? "אולי השיעור הוחלף בגרסה חדשה. חזרו לרשימה ופתחו אותו שוב." : NET),
-        h("div", { class: "row" }, btn("ניסיון נוסף", () => show(), "primary"), link("לחומר", "#material"))));
+      if (e.message === "net") {
+        if (!again) paint(waiting(route.name === "material" ? null : h("div", { class: "row" }, link("לחומר", "#material"))));
+        await back(); if (mine === turn) show("again");
+        return;
+      }
+      bug(e);
+      if (e.message === "door") return viewLock("");
+      /* a class or a question that was replaced: straight to the list it is chosen from */
+      const to = /^(exam|review)$/.test(route.name) ? "#mock" : /^(learn|read|practice|session)$/.test(route.name) ? "#material" : route.name === "home" ? "" : "#home";
+      if (to) go(to, true); else paint(waiting(link("לחומר", "#material")));
     }
   }
   function paint(node, quiet) {
@@ -316,11 +332,22 @@
   sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); });
   sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
   sheet.addEventListener("close", () => { if (sheetFrom && sheetFrom.isConnected) sheetFrom.focus({ preventScroll: true }); sheetFrom = null; });
-  /* a tap that has to load first: the button says so, a second tap does nothing, a failure is said in words */
-  async function begin(b, fn) {
+  /* a tap that has to load first: the button says so and a second tap does nothing. Without a network a line under it says that it goes on by itself,
+     and it does, unless the student went somewhere else (here() is false: nothing may open over them). most = how long the wish holds, for what must not
+     start much later, like the clock of an exam. What was replaced meanwhile is drawn again from the new list */
+  async function begin(b, fn, most) {
     if (b.getAttribute("aria-busy") === "true") return;
     b.setAttribute("aria-busy", "true");
-    try { await fn(); } catch (e) { openSheet("זה לא נטען", h("p", {}, e.message === "net" ? NET : "השאלות האלה הוחלפו. חזרו לרשימה ונסו שוב."), btn("הבנתי", () => closeSheet(), "primary")); }
+    const from = Date.now(), here = () => b.isConnected && (!sheet.open || sheet.contains(b)); let told = null;
+    for (;;) {
+      try { await fn(here); break; } catch (e) {
+        if (e.message !== "net") { bug(e); if (here()) closeSheet(() => show()); break; }
+        if (!here()) break;
+        if (!told) b.after(told = h("p", { class: "sub lag", role: "status" }, lag()));
+        await back(); if (!here() || most && Date.now() - from > most) break;
+      }
+    }
+    if (told) told.remove();
     b.removeAttribute("aria-busy");
   }
 
@@ -752,11 +779,12 @@
     };
     return el;
   }
-  async function openIdea(lid, id) {
+  async function openIdea(lid, id, here) {
     const L = await lesson(lid), i = Math.max(0, L.ideas.findIndex(x => x.id === id));
+    if (!here()) return;
     openSheet(course(L.course).name + ", " + (row(L.id) || {}).label, h("div", { class: "step" }, ideaHead(L, i, "h2"), ideaBody(L.ideas[i])), btn("חזרה", () => closeSheet(), "primary"));
   }
-  const ideaBtn = (q, cls) => btn("חזרה להסבר", e => begin(e.currentTarget, () => openIdea(q.lid, q.idea)), cls);
+  const ideaBtn = (q, cls) => btn("חזרה להסבר", e => begin(e.currentTarget, here => openIdea(q.lid, q.idea, here)), cls);
 
   /* ---------- AI ----------
      Two ways. Ask about one class: the class goes to the clipboard with a request, for any AI, nothing to install. Or give the AI the whole guide: a skill for Claude,
@@ -807,7 +835,10 @@
 
   const mb = n => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + "KB" : (n / 1e6).toFixed(1) + "MB";
   function kitBtn(f, text, cls, after) {
-    const b = btn([ic("l-package"), h("span", {}, text, " ", h("bdi", { dir: "ltr", class: "sub" }, mb(f.size)))], () => begin(b, async () => { const r = await Gate.save(IDX.kit, f); if (r === "tap") say("הקובץ מוכן. לחצו שוב לשמירה"); else if (r) { b.classList.add("did"); say(f.name + " נשמר"); if (after) after(); } }), cls);
+    const name = h("span", { text }), find = () => IDX.kit && (f.key === "gemini" ? IDX.kit.gemini : IDX.kit.files.find(x => x.key === f.key));
+    /* published again while the page was open: the new file, without a word */
+    const get = async () => { try { return await Gate.save(IDX.kit, f); } catch (e) { if (e.message === "net") throw e; const ix = await Gate.index(); if (!ix) throw new Error("door"); setIndex(ix); f = find(); if (!f) throw new Error("gone"); return Gate.save(IDX.kit, f); } };
+    const b = btn([ic("l-package"), h("span", {}, name, " ", h("bdi", { dir: "ltr", class: "sub" }, mb(f.size)))], () => begin(b, async () => { const r = await get(); name.textContent = r === "tap" ? "לשמירה" : text; if (r === "tap") say("הקובץ מוכן. לחצו שוב לשמירה"); else if (r) { b.classList.add("did"); say(f.name + " נשמר"); if (after) after(); } }), cls);
     return b;
   }
   const steps = list => h("ol", { class: "how-to" }, list.map(t => h("li", {}, h("span", {}, t))));
@@ -830,9 +861,9 @@
     const K = IDX.kit, sel = h("select", { id: "ai-lesson", "aria-label": "שיעור" }), list = chosen().length ? chosen() : IDX.lessons;
     for (const c of IDX.courses.filter(c => list.some(x => x.course === c.key))) sel.append(h("optgroup", { label: c.name }, byDate(c.key).reverse().map(x => h("option", { value: x.id }, (c.short || c.name) + ", " + x.label + ": " + x.title))));
     const last = list.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0]; if (last) sel.value = last.id;
-    const go1 = btn("לבחור מה לשאול", () => begin(go1, async () => askAI(await lesson(sel.value))), "primary");
+    const go1 = btn("לבחור מה לשאול", () => begin(go1, async here => { const L = await lesson(sel.value); if (here()) askAI(L); }), "primary");
     const zip = K && K.files.find(f => f.key === "skill"), files = K ? K.files.filter(f => f.key !== "skill") : [], gen = files.find(f => f.key === "tzofen"), of = files.filter(f => f.key !== "tzofen");
-    const old = zip && S.kit && S.kit !== K.mark, had = () => { S.kit = K.mark; save(); }, G = K && K.gemini, oldG = G && S.gem && S.gem !== G.file, hadG = () => { S.gem = G.file; save(); };
+    const old = zip && S.kit && S.kit !== K.mark, had = () => { S.kit = IDX.kit.mark; save(); }, G = K && K.gemini, oldG = G && S.gem && S.gem !== G.file, hadG = () => { S.gem = IDX.kit.gemini.file; save(); };
     const pack = () => h("div", { class: "stack-s" }, gen && kitBtn(gen, "הקובץ הכללי", "wide"), h("p", { class: "sub" }, "ועוד קובץ לכל קורס שרוצים:"), h("div", { class: "row files" }, of.map(f => kitBtn(f, (course(f.key).short || course(f.key).name), "small"))));
     return h("div", { class: "page ai" }, h("header", {}, h("h1", {}, "AI שמכיר את הקורסים שלכם"), h("p", { class: "sub" }, "לשאול על שיעור, להתכונן למבחן, ולהשתמש ב-AI טוב יותר בכלל.")),
       h("section", { class: "card pad stack-s" }, h("h2", {}, "הכי מהיר: לשאול על שיעור"), h("p", {}, "אין מה להתקין. השיעור מועתק עם בקשה מוכנה, ומדביקים אותו בכל AI."), last ? [h("label", { class: "sub", for: "ai-lesson" }, "על איזה שיעור?"), sel, go1] : null),
@@ -871,7 +902,12 @@
       const s = r.steps[r.k]; keys = null;
       if (!s) { S.run = null; save(); onDone(r); return; }
       onStep(s);
-      if (s.l) { lesson(s.l).then(L => { if (S.run !== r) return; const e = player(L, { onEnd: stepOn, endLabel: "לשלב הבא" }); host.replaceChildren(e); e.ready(); keys = e.keys; if (move) { window.scrollTo(0, 0); focusTitle(e); } }).catch(e => { host.replaceChildren(h("p", { class: "card pad" }, e.message === "net" ? NET : "השיעור הזה הוחלף."), btn("ניסיון נוסף", () => draw(), "primary")); }); return; }
+      if (s.l) { lesson(s.l).then(L => { if (S.run !== r) return; const e = player(L, { onEnd: stepOn, endLabel: "לשלב הבא" }); host.replaceChildren(e); e.ready(); keys = e.keys; if (move) { window.scrollTo(0, 0); focusTitle(e); } }).catch(async e => {
+        const here = () => S.run === r && host.isConnected;
+        if (e.message !== "net") { bug(e); if (here()) stepOn(); return; }     // the class was replaced: the next step
+        if (!here()) return;
+        host.replaceChildren(waiting()); await back(); if (here()) draw(move);
+      }); return; }
       const q = QS[s.q[r.i]], n = s.q.length, end = r.i === n - 1 && r.k === r.steps.length - 1;
       if (!r.o) { r.o = Core.order(q); save(); }
       const fb = h("div", { class: "fb", role: "status" }), more = h("div", { class: "stack-s" }), dock = h("footer", { class: "dock col-d" }), fill = h("i"); fill.style.width = 100 * r.i / n + "%";
@@ -992,7 +1028,10 @@
   function quick(c) {
     return h("section", {}, h("h2", { class: "over", id: "quick-t", tabindex: "-1" }, "חזרה מהירה"), h("div", { class: "card folds" }, rowsOf(c.key).map(x => {
       const box0 = h("div", { class: "quick" }), d = h("details", {}, h("summary", {}, h("span", { class: "c-main" }, h("span", { class: "sub" }, x.label), h("span", { text: x.title })), ic("l-chevron-down", "chev")), box0);
-      const fill = () => { box0.replaceChildren(h("p", { class: "sub", role: "status" }, "טוענים")); lesson(x.id).then(L => box0.replaceChildren(keep("המשפט לזכור", L.main), h("ul", { class: "rev-b" }, L.end.five.map(t => h("li", { text: t }))), h("div", { class: "row" }, link("לשאלות על ה" + c.unit, "#practice?lesson=" + x.id), link("ל" + c.unit + " המלא", "#read/" + x.id, "plain")))).catch(() => box0.replaceChildren(h("p", {}, NET), btn("ניסיון נוסף", fill))); };
+      const fill = () => { box0.replaceChildren(h("p", { class: "sub", role: "status" }, "טוענים")); lesson(x.id).then(L => box0.replaceChildren(keep("המשפט לזכור", L.main), h("ul", { class: "rev-b" }, L.end.five.map(t => h("li", { text: t }))), h("div", { class: "row" }, link("לשאלות על ה" + c.unit, "#practice?lesson=" + x.id), link("ל" + c.unit + " המלא", "#read/" + x.id, "plain")))).catch(async e => {
+        if (e.message !== "net") { bug(e); d.remove(); return; }
+        box0.replaceChildren(h("p", { class: "sub", role: "status" }, lag())); await back(); if (d.isConnected) { if (d.open) fill(); else box0.replaceChildren(); }
+      }); };
       d.addEventListener("toggle", () => { if (d.open && !box0.firstChild) fill(); });
       return d;
     })));
@@ -1018,12 +1057,12 @@
       r && h("div", { class: "real" }, h("p", { class: "strong" }, "כמו במבחן"), h("p", { class: "sub" }, r.n + " שאלות, עונים על " + r.need + ", " + r.mins + " דקות. זה המבנה שהמרצה תיאר בשיעור. השאלות הן שלנו, ולא שאלות מבחן אמיתיות."), btn("להתחיל את השעון", start(r.n, r), S.mock ? "" : "primary")));
   }
   function startMock(c, n, real, b) {
-    begin(b, async () => {
+    begin(b, async here => {
       const refs = Core.spread(rowsOf(c.key).reduce((a, x) => a.concat(refsOf(x)), []), n);
-      await need(refs);
+      await need(refs); if (!here()) return;
       S.mock = { course: c.key, real: !!real, need: real ? real.need : 0, start: Date.now(), end: real ? Date.now() + real.mins * 6e4 : 0, items: refs.map(r => ({ r, o: Core.order(QS[r]) })), a: {}, i: 0 };
       save(); go("#exam");
-    });
+    }, 12e4);
   }
   async function viewExam() {
     const m = S.mock;
@@ -1106,11 +1145,11 @@
     const err = h("p", { class: "err", role: "alert" }, msg || ""), inp = h("textarea", { id: "door", rows: "2", dir: "ltr", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
     const b = btn("פתיחה", async () => {
       if (b.getAttribute("aria-busy") === "true") return;
-      b.setAttribute("aria-busy", "true"); err.textContent = "";
-      try { if (await Gate.enter(inp.value)) { const ix = await Gate.index(); if (ix) { setIndex(ix); show(); return; } } err.textContent = "זה לא פותח את האתר. הדביקו את הקישור לדף ששלח אורי בקבוצה."; } catch (e) { err.textContent = NET; } finally { b.removeAttribute("aria-busy"); }
+      b.setAttribute("aria-busy", "true"); err.textContent = ""; err.classList.remove("lag");
+      try { if (await Gate.enter(inp.value)) { const ix = await Gate.index(); if (ix) { setIndex(ix); show(); return; } } err.textContent = "זה לא פותח את האתר. הדביקו את הקישור לדף ששלח אורי בקבוצה."; } catch (e) { err.classList.add("lag"); err.textContent = lag(); const v = inp.value; back().then(() => { if (b.isConnected && inp.value === v) b.click(); }); } finally { b.removeAttribute("aria-busy"); }
     }, "primary");
     inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); b.click(); } });
-    const paste = navigator.clipboard && navigator.clipboard.readText && btn("הדבקה מהלוח", () => { navigator.clipboard.readText().then(t => { inp.value = t || ""; b.click(); }).catch(() => { inp.focus(); err.textContent = "לא הצלחנו לקרוא מהלוח. לחיצה ארוכה בתיבה ואז הדבקה."; }); });
+    const paste = navigator.clipboard && navigator.clipboard.readText && btn("הדבקה מהלוח", () => { navigator.clipboard.readText().then(t => { inp.value = t || ""; b.click(); }).catch(() => { inp.focus(); err.classList.add("lag"); err.textContent = "לוחצים לחיצה ארוכה בתיבה, ואז הדבקה."; }); });
     paint(h("div", { class: "page lock" }, h("h1", {}, "לימוד ותרגול"), h("p", {}, "האתר פתוח לכיתה. אם פתחתם פעם את היום ומחר מהקישור של הקבוצה, הוא נפתח לבד. אם לא, הדביקו כאן את הקישור, פעם אחת במכשיר הזה."), h("label", { for: "door", class: "strong" }, "הקישור מהקבוצה, או סיסמה"), inp, h("div", { class: "row" }, b, paste), err));
   }
 
@@ -1125,13 +1164,14 @@
   let booting = false;
   async function boot() {
     if (booting) return; booting = true;
-    try {
-      const ix = await Gate.index();
-      if (!ix) { viewLock(""); return; }
-      setIndex(ix); await show(true);
-    } catch (e) {
-      paint(h("div", { class: "wait" }, h("h1", {}, "האתר לא נטען"), h("p", {}, NET), btn("ניסיון נוסף", boot, "primary")));
-    } finally { booting = false; }
+    for (let told = false; ; told = true) {
+      try {
+        const ix = await Gate.index();
+        if (!ix) { viewLock(""); break; }
+        setIndex(ix); await show(true); break;
+      } catch (e) { bug(e); if (!told) paint(waiting()); await back(); }
+    }
+    booting = false;
   }
   Gate.takeLink();
   boot();

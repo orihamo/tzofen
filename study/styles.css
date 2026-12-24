@@ -217,6 +217,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .lock textarea { width: 100%; min-height: 76px; padding: var(--s3); border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); resize: vertical; text-align: left; }
 .err { color: var(--bad); }
 .err:empty { display: none; }
+.lag, .err.lag { flex-basis: 100%; margin: 0; color: var(--muted); }
 
 /* ---------- the entry: a course as a notebook ----------
    The cover says which course this is and what to do now: the session of the day. The classes are tabs along its edge. */

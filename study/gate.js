@@ -15,12 +15,23 @@ const Gate = (() => {
   const aes = b => crypto.subtle.importKey("raw", b, "AES-GCM", false, ["decrypt"]);
   const open = (k, box) => crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(box.iv) }, k, ub64(box.ct));
 
-  /* "gone" = the server says this file is not there any more, "net" = nothing usable came back */
+  async function once(url, ms) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
+    try {
+      const r = await fetch(AT + url, { cache: "no-store", signal: stop.signal });
+      if (!r.ok) throw new Error(r.status === 404 ? "gone" : "net");
+      return await r.json();
+    } catch (e) { throw e.message === "gone" ? e : new Error("net"); } finally { clearTimeout(t); }
+  }
+  /* "gone" = the server says this file is not there any more, "net" = nothing usable came back. Neither is said before it was tried again:
+     a short break in the network is over in a moment. Always the same address, because the offline copy is kept under it */
   async function load(url) {
-    let r;
-    try { r = await fetch(AT + url, { cache: "no-store" }); } catch (e) { throw new Error("net"); }
-    if (!r.ok) throw new Error(r.status === 404 ? "gone" : "net");
-    try { return await r.json(); } catch (e) { throw new Error("net"); }
+    const gaps = [500, 1200, 2500];
+    for (let i = 0; ; i++) {
+      try { return await once(url, /\/k\//.test(url) ? 18e4 : 25e3); }
+      catch (e) { if (e.message === "gone" ? i > 0 : i === gaps.length || navigator.onLine === false) throw e; }
+      await new Promise(ok => setTimeout(ok, gaps[i]));
+    }
   }
   async function unlock(box) {
     try { return JSON.parse(dec.decode(Core.inflate(new Uint8Array(await open(key, box))))); } catch (e) { throw new Error("locked"); }
@@ -42,11 +53,7 @@ const Gate = (() => {
   }
   async function keep(bytes) { raw = b64u(bytes); key = await aes(bytes); }
   async function byClass(id) {
-    let box = null;
-    /* one failed load would leave a classmate at a box they have nothing to type into: three tries */
-    for (let i = 0; !box; i++) {
-      try { box = await load("content/class.json"); } catch (e) { if (e.message !== "net" || i === 2) throw e; await new Promise(ok => setTimeout(ok, 700)); }
-    }
+    const box = await load("content/class.json");
     try { await keep(await open(await aes(await crypto.subtle.digest("SHA-256", enc.encode(id))), box)); return true; } catch (e) { return false; }
   }
   async function byPassword(text) {

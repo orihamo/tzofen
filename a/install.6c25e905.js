@@ -1,0 +1,79 @@
+(function(){
+"use strict";
+const box=document.getElementById("t-ai");
+if (!window.HTMLDialogElement || !window.fetch || !window.crypto || !crypto.subtle) { if (box) box.hidden=true; return }
+const $=s=>dlg.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kb=n=>n<1e6 ? Math.max(1,Math.round(n/1e3))+"KB" : (n/1e6).toFixed(1)+"MB", en=t=>`<bdi dir="ltr" lang="en">${t}</bdi>`;
+const ICON=`<svg viewBox="0 0 34 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 2h14l10 10v22a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Z"/><path d="M21 2v10h10"/><path d="M11 8h2M13 12h2M11 16h2M13 20h2"/><rect x="10.500" y="24" width="5" height="7" rx="1.500"/></svg>`, phone=matchMedia("(max-width:640px) and (pointer:coarse)").matches;
+
+let gate=null, IX;
+const script=u=>new Promise((ok,no)=>{ const s=document.createElement("script"); s.src=u; s.onload=ok; s.onerror=()=>{ s.remove(); no(new Error("net")) }; document.head.append(s) });
+function open(){
+  if (!gate) gate=(async()=>{ await script("study/core.js"); await script("study/gate.js"); return Gate })().catch(e=>{ gate=null; throw e });
+  return gate;
+}
+async function index(){ const G=await open(); if (!IX) IX=await G.index(); paint(); return IX }
+const kit=()=>IX && IX.kit, file=k=>kit() && kit().files.find(f=>f.key===k);
+
+function paint(){
+  const f=file("skill"); if (!f) return;
+  for (const e of document.querySelectorAll("[data-ai-size]")) e.textContent=" · "+kb(f.size);
+  for (const e of document.querySelectorAll("[data-ai-date]")) { const [,m,d]=kit().date.split("-"); e.textContent=`${kb(f.size)} · עודכן ב-${+d}.${+m}` }
+}
+
+const dlg=document.createElement("dialog"); dlg.id="ai"; dlg.setAttribute("aria-labelledby","ai-title");
+dlg.innerHTML=`<div class="set"><div class="sheet-h"><h2 id="ai-title" tabindex="-1" autofocus></h2><button type="button" class="icon-btn" data-ai-x aria-label="סגירה"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div><div class="ai-w" role="group" aria-label="איפה משתמשים">${[["claude","Claude"],["chatgpt","ChatGPT"],["gemini","Gemini"]].map(([k,t])=>`<button type="button" class="btn" data-ai="${k}">${en(t)}</button>`).join("")}</div><div id="ai-b"></div></div>`;
+document.body.append(dlg);
+const row=(name,sub,key,main)=>`<div class="ai-f">${ICON}<p>${name}<small>${sub}</small></p><button type="button" class="btn${main?" primary":""}" data-ai-get="${key}">הורדה</button></div>`;
+const zip=()=>row(`<b>${en("tzofen-biu.zip")}</b>`,`<span data-ai-date></span>`,"skill",true);
+const steps=l=>`<ol class="ai-s">${l.map(t=>`<li><span>${t}</span></li>`).join("")}</ol>`;
+function files(){
+  const K=kit(); if (!K) return "";
+  const g=file("tzofen"), L=IX.courses.filter(c=>file(c.key));
+  return `<div class="ai-c">${row("<b>הקובץ הכללי</b>",kb(g.size),"tzofen",true)}
+    <div class="ai-f">${ICON}<p><select id="ai-course" aria-label="קורס">${L.map(c=>`<option value="${esc(c.key)}">${esc(c.short||c.name)}</option>`).join("")}</select></p><button type="button" class="btn primary" data-ai-get="course">הורדה</button></div></div>`;
+}
+const HOW={
+  claude:{t:"התקנה ב-Claude", b:()=>(phone?`<p class="ai-pc">מתקינים במחשב. פתחו שם את היום ומחר, והורידו משם את הקובץ.</p>`:"")+`<div class="ai-c">${zip()}</div>`+
+    steps(["מורידים את הקובץ במחשב. לא פותחים אותו.",`גוררים אותו לצ'אט חדש ב-${en("Claude")}, כותבים <q>תתקין לי את הפלאגין הזה</q> ושולחים.`,`כשמופיע ${en("Save plugin")}, לוחצים עליו.`,"פותחים צ'אט חדש ושואלים כרגיל."])+
+    `<p class="hint">לא הופיע הכפתור? ב-${en("Claude")} נכנסים אל ${en("Customize")}, משם ${en("Skills")}, לוחצים על + ובוחרים ${en("Upload a skill")}.</p>`},
+  chatgpt:{t:"צופן ב-ChatGPT", b:()=>files()+steps(["מורידים את הקובץ הכללי ואת הקובץ של הקורס.","בשיחה חדשה לוחצים על + ומצרפים את שניהם.","שואלים. כדאי לשמור את השיחה ולחזור אליה."])},
+  gemini:{t:"צופן ב-Gemini", b:()=>files()+steps(["מורידים את הקובץ הכללי ואת הקבצים של הקורסים.",`ב-${en("gemini.google.com")} פותחים ${en("Gem")} חדש.`,"מצרפים את הקבצים בחלק של הידע, ושומרים."])}
+};
+const LOCK=`<div class="ai-lock"><p>הקובץ נפתח רק מהקישור של הקבוצה בוואטסאפ. מדביקים אותו פעם אחת, והכול נפתח.</p><button type="button" class="btn primary" data-ai-key>הדבקת הקישור</button></div>`;
+const NET="לא הצלחנו להגיע לקובץ. בדקו את החיבור ונסו שוב.";
+let now="";
+function draw(how){
+  now=how; $("#ai-title").textContent=HOW[how].t; for (const b of dlg.querySelectorAll("[data-ai]")) b.setAttribute("aria-pressed",b.dataset.ai===how);
+  $("#ai-b").innerHTML=(IX===null ? LOCK : HOW[how].b())+`<p class="err" role="alert"></p>`; paint();
+}
+function show(how){
+  if (IX===null) IX=undefined;            // the class link may have been pasted since
+  draw(how); if (!dlg.open) dlg.showModal();
+  if (!IX) index().then(()=>{ if (now===how && dlg.open && (IX===null || how!=="claude")) draw(how) }).catch(()=>{ if (now===how) $(".err").textContent=NET });
+}
+
+async function get(b){
+  const err=$(".err"), was="הורדה"; err.textContent=""; b.setAttribute("aria-busy","true"); b.textContent="רגע...";
+  let to=was;
+  try{
+    if (!await index()) { draw(now); return }
+    const key=b.dataset.aiGet==="course" ? $("#ai-course").value : b.dataset.aiGet, r=await Gate.save(kit(),file(key));
+    if (r==="tap") to="לשמירה";            // an iPhone asks for one more tap when the file took long to come
+    else if (r) { to="ירד"; if (typeof toast==="function") toast(file(key).name+" ירד") }
+  }catch(e){ if (e.message==="gone") IX=undefined; err.textContent=NET }   // published again meanwhile: the next tap reads the new list
+  b.removeAttribute("aria-busy"); b.textContent=to;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-ai],[data-ai-file]"); if (!b) return;
+  if (b.dataset.ai) return show(b.dataset.ai);
+  show("claude"); const g=!HOME.got() && $('[data-ai-get="skill"]'); if (g) get(g);      // the first time the file starts at once, and the next steps are already open. Later the sheet alone: the file is one tap away in it
+});
+dlg.addEventListener("close",()=>HOME.paint());
+dlg.addEventListener("click",e=>{
+  if (e.target===dlg || e.target.closest("[data-ai-x]")) return dlg.close();
+  if (e.target.closest("[data-ai-key]")) { dlg.close(); if (typeof openSetup==="function") openSetup(); return }
+  const g=e.target.closest("[data-ai-get]"); if (g) get(g);
+});
+if (box && window.IntersectionObserver) { const o=new IntersectionObserver(l=>{ if (l.some(x=>x.isIntersecting)) { o.disconnect(); if (storedDrive()) index().catch(()=>{}) } },{rootMargin:"200px"}); o.observe(box) }
+})();
