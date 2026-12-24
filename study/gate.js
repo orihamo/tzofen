@@ -102,7 +102,7 @@ const Gate = (() => {
     const phone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (phone && navigator.canShare) {
       const file = new File([data], f.name, { type: f.type });
-      if (navigator.canShare({ files: [file] })) { window.TZ_OUT = Date.now(); try { await navigator.share({ files: [file] }); return done(); } catch (e) { if (e.name === "AbortError") return false; if (e.name === "NotAllowedError") return "tap"; } }
+      if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return done(); } catch (e) { if (e.name === "AbortError") return false; if (e.name === "NotAllowedError") return "tap"; } }
     }
     const url = URL.createObjectURL(new Blob([data], { type: f.type })), a = document.createElement("a"); a.href = url; a.download = f.name; a.hidden = true; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 6e4);
