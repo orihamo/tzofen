@@ -35,7 +35,7 @@ function leave(t){
 function page(cur){
   const L=LISTS[view], out=[];
   for (const k of cur ? [cur] : C_ORDER.mine.concat("")){
-    if (view==="sum"){ if (k && libReady() && !isLauren(k)) out.push(...lessonRows(k,!cur)) }
+    if (view==="sum"){ if (k && libReady() && !isLauren(k)) out.push(...(cur ? lessonRows(k).map(h=>["",h]) : lessonRows(k,true))) }   // one course: the rows come without a date, already in order
     else for (const x of linksOf(k)) if (x.f==="class" && !isOfficial(x)) out.push([x.d||"", linkRow(x,{inClass:true, date:true, course:cur||!k?"":esc(shortOf(k))})]);
   }
   const rows=out.sort((a,b)=>b[0].localeCompare(a[0])).map(x=>x[1]), n=rows.length>20 ? 15 : rows.length;
