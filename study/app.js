@@ -444,12 +444,14 @@
   }
 
   /* ---------- the poll: how is it easiest for you to study ----------
+     Never on the first day, and only of who has already finished a class or answered a question here: a new student goes straight in (Ori, 24.12.2026).
      Asked when the site is opened. Closed without an answer, it is asked one more time on another day, and that is all. The answer is anonymous: no name, no course */
   const POLL = "learn-1", WAYS = [["steps", "l-book-open-text", "הסבר קצר, צעד אחר צעד"], ["questions", "l-list-checks", "שאלות, עם הסבר אחרי כל תשובה"], ["listen", "l-headphones", "פודקאסט או סרטון קצר"], ["pdf", "l-file-text", "סיכום כתוב לקרוא או להדפיס"]];
   let polled = false;
   function pollOnce() {
     sendPoll();
     if (polled || S.poll || S.later.length > 1 || S.later.includes(today())) return;
+    if (S.since === today() || !(Object.keys(S.q).length || Object.keys(S.l).some(learned))) return;
     polled = true;
     setTimeout(() => { if (route.name === "home" && !sheet.open && !S.poll) { S.later.push(today()); save(); askPoll(); } }, 700);
   }

@@ -521,6 +521,7 @@ dialog::backdrop { background: var(--scrim); }
 .sh-h h2 { flex: 1; min-width: 0; font-size: var(--fs-option); }
 .sh-b { padding: var(--s4) var(--s5); }
 .sh-b .step { padding: 0; }
+.sh-b [role=status] { scroll-margin-bottom: 6.5rem; }   /* the bar at the bottom of the sheet lies over the text: what is scrolled to stops above it */
 .sh-f { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) var(--s5) max(var(--s4), env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--paper); }
 .sh-f .btn { flex: 1 1 12rem; }
 @media (max-width: 640px) {
