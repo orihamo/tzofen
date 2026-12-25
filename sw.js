@@ -2,7 +2,7 @@
    Modes: "normal"      page network first (3 s), last good copy when offline, refreshed in the background
           "passthrough" emergency: no caching at all, push still works, old caches deleted
           "kill"        last resort: deletes caches, unregisters itself (this also drops push subscriptions) */
-const BUILD = "49fa58f4";
+const BUILD = "274c823a";
 const MODE = "normal";
 const ASSETS = ["a/app.3e627fd9.js", "a/app.f0b3a363.css", "a/course.440b156d.js", "a/frame.4794ab7c.js", "a/home.160b1d80.js", "a/install.38c87be2.js", "a/link.c8f635c4.js", "a/outfit-latin.8c9aecb0.woff2", "a/upload.3e50855f.js", "a/use.5ca25c1c.js", "a/varela-hebrew.80c8f2db.woff2"];               // hashed files under a/, immutable: cache first
 const V = "tzofen-" + BUILD;             // page copies, one cache per build
