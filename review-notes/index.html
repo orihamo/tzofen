@@ -1,0 +1,35 @@
+<!doctype html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>מחברת חזרה · היום ומחר</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../study/tokens.css">
+<link rel="stylesheet" href="notes.css">
+<script src="access.js" defer></script>
+<script src="notes.js" defer></script>
+</head>
+<body>
+<nav><a href="../">היום ומחר</a><span> / </span><a href="../study/">לימוד ותרגול</a><button id="lock" hidden>נעילה</button></nav>
+<main>
+<section id="door"><h1>מחברת חזרה</h1><p role="status" id="status">המחברת נפתחת…</p></section>
+<div id="page" hidden>
+<header>
+<div id="label"></div><h1 id="heading"></h1>
+<p id="intro"></p>
+</header>
+<details id="method"><summary>איך לזהות מה השאלה בודקת?</summary><div></div></details>
+<div id="filters">
+<input type="search" id="search" aria-label="חיפוש במחברת" placeholder="חיפוש בשאלות, בתשובות ובמקורות">
+<select id="pattern" aria-label="סוג השאלה"><option value="">כל סוגי השאלות</option></select>
+</div>
+<div class="bar"><span id="count" role="status"></span><button id="reset" hidden>איפוס</button><button id="expand">הצגת כל התשובות</button></div>
+<div id="list"></div>
+<footer><p id="note"></p><a href="#page">חזרה למעלה ↑</a></footer>
+</div>
+</main>
+</body></html>
