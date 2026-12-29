@@ -44,3 +44,8 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px}
 [hidden]{display:none!important}
 @media(max-width:480px){#filters{gap:8px}.bar{gap:4px 12px}input,select{width:100%}.answer{padding-inline-start:12px}.bar button{font-size:.94rem}#label{font-size:.91rem}}
 @media print{nav,#filters,.bar,button,article summary,footer a{display:none}article{break-inside:avoid}body{font-size:12pt}h3{font-size:14pt}}
+#login{max-width:28rem;margin-top:24px}
+#login label,#login input{width:100%;display:block}
+#login input{margin-block:8px 16px}
+#login button{padding:8px 22px;border-radius:10px;background:var(--accent);color:var(--on-accent)}
+#login button:disabled{opacity:.65}

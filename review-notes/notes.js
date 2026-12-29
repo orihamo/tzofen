@@ -88,4 +88,38 @@ function draw(data) {
   window.addEventListener('afterprint',()=>rows.forEach(r=>r.d.open=r.wasOpen));
   filter();byId('page').hidden=false;byId('door').hidden=true;
 }
-openNotes(draw).catch(()=>{byId('status').textContent='לא הצלחנו לפתוח את המחברת. בדקו את החיבור ופתחו שוב את הקישור המקורי.'});
+
+async function unlockReview() {
+  // Strip legacy private shortcuts. Only the shared study site's gate is used.
+  if (location.hash.startsWith('#k=')) history.replaceState(null, '', location.pathname);
+  try { sessionStorage.removeItem('review-notes-session'); } catch {}
+  Gate.takeLink();
+  const status = byId('status'), form = byId('login'), input = byId('credential');
+  const error = 'לא הצלחנו לטעון את המחברת. בדקו את החיבור ונסו שוב.';
+  function show(data) {
+    form.reset();
+    draw(data);
+  }
+  try {
+    const data = await Gate.index();
+    if (data) return show(data);
+    status.textContent = 'הכניסה פתוחה למי שיש להם גישה ללימוד ותרגול.';
+  } catch { status.textContent = error; }
+  form.hidden = false;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    status.textContent = 'בודקים את פרטי הכניסה…';
+    try {
+      const data = await Gate.enter(input.value) && await Gate.index();
+      if (data) return show(data);
+      status.textContent = 'הקישור או הסיסמה לא התקבלו. נסו שוב עם הקישור המלא של הכיתה.';
+      input.select();
+    } catch { status.textContent = error; }
+    finally { button.disabled = false; }
+  };
+}
+unlockReview();
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+window.addEventListener('hashchange', () => { if (Gate.takeLink()) unlockReview(); });
