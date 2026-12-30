@@ -39,6 +39,7 @@ nav button,nav a{font-size:16px;line-height:1.2;padding:7px 12px}
 <script src="../study/core.js"></script><script src="access.js?v=3"></script><script>
 const el=id=>document.getElementById(id),form=document.querySelector('form'),msg=el('msg'),dialog=document.querySelector('dialog')
 const quiz=new URLSearchParams(location.search).get('quiz')==='2'
+const cardsRoute=new URLSearchParams(location.search).get('cards')==='1'
 if(quiz){
  document.title='בוחן תרגול ב׳ · '+document.title
  document.querySelector('h1').textContent='בוחן תרגול ב׳'
@@ -74,10 +75,10 @@ async function start(ev){
   }
   bundle=await Gate.index(true)
   if(!bundle){form.hidden=false;msg.textContent='';return}
-  for(const [id,file] of [['beginner','easy'],['course','full']])el(id).src=blob(bundle[file],'text/html;charset=utf-8')+(quiz&&id==='course'?'#quiz2':'')
+  for(const [id,file] of [['beginner','easy'],['course','full']])el(id).src=blob(bundle[file],'text/html;charset=utf-8')+(id==='course'?(quiz?'#quiz2':cardsRoute?'#cards':''):'')
   document.querySelector('main').hidden=true;el('desk').hidden=false
   let full=true
-  try{full=quiz||sessionStorage.getItem('tzofen-natsec-tab')!=='easy'||!!JSON.parse(localStorage.getItem('natsec.class.v3.guide'))?.mock?.start}catch{}
+  try{full=quiz||cardsRoute||sessionStorage.getItem('tzofen-natsec-tab')!=='easy'||!!JSON.parse(localStorage.getItem('natsec.class.v3.guide'))?.mock?.start}catch{}
   select(full)
  }catch{msg.innerHTML='לא הצלחנו לטעון את התרגול. בדקו את החיבור ופתחו בדפדפן רגיל. <button onclick="location.reload()">ניסיון נוסף</button>'}
  finally{form.querySelector('button').disabled=false}
