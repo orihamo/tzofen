@@ -27,33 +27,58 @@ nav .short{display:none}
 @media(max-width:370px){nav{gap:3px}nav button{font-size:14px;padding-inline:4px}}
 </style></head><body>
 <main><small>צופן &nbsp; / &nbsp; הכנה למבחן</small><h1>ניהול משא ומתן</h1>
-<p id="intro">הסבר פשוט, מדריך מלא, סימולציה ובוחן מושגים לתרגול לפי שש המצגות במיקוד.</p>
+<p id="intro">הסבר פשוט, מדריך מלא, סימולציה ובוחן מושגים לתרגול לפי שש המצגות במיקוד. במדריך משולבים קטעים מהשיעורים ושקפי מקור.</p>
 <form hidden><label for="access">קישור לתיקיית הדרייב של הכיתה</label>
 <input dir="ltr" id="access" type="password" required autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/…" aria-describedby="hint">
 <button>כניסה לתרגול</button><p id="hint">מדביקים את הקישור לתיקייה הראשית של צופן, או את קישור הכניסה האישי לאתר הכיתה. גם סיסמת אתר הלימוד מתאימה. אין להזין סיסמה של גוגל או של האוניברסיטה.</p></form>
 <div id="msg" role="status">בודקים אם כבר נכנסתם לאתר הכיתה בדפדפן הזה…</div>
 <noscript>התרגול דורש דפדפן עם JavaScript.</noscript></main>
 <div id="desk" hidden><nav aria-label="בחירת מדריך"><button id="easy">הסבר פשוט</button><button id="full" aria-label="לימוד וסימולציה"><span class="long">לימוד וסימולציה</span><span class="short">לימוד מלא</span></button><button id="concepts">בוחן מושגים</button><button id="save">הורדה</button></nav>
-<iframe title="הסבר פשוט" id="beginner"></iframe><iframe title="לימוד וסימולציה" id="course" hidden></iframe></div>
-<dialog><h2>לימוד בלי אינטרנט</h2><p>בכל ארבעת הקבצים יש בוחן מושגים. ב־PDF התשובות נמצאות אחרי השאלות. לתרגול עם משוב מיידי פותחים את קובץ ה־HTML בדפדפן. ההתקדמות נשמרת במכשיר בנפרד מהאתר.</p>
+<iframe allow="autoplay; fullscreen" title="הסבר פשוט" id="beginner"></iframe><iframe allow="autoplay; fullscreen" title="לימוד וסימולציה" id="course" hidden></iframe></div>
+<dialog><h2>לימוד בלי אינטרנט</h2><p>בכל ארבעת הקבצים יש בוחן מושגים. ב־PDF התשובות נמצאות אחרי השאלות. לתרגול עם משוב מיידי פותחים את קובץ ה־HTML בדפדפן. ההתקדמות נשמרת במכשיר בנפרד מהאתר.</p><p>לצפייה בקטעים ובשקפים נדרשים חיבור לאינטרנט וכניסה לאתר הכיתה.</p>
 <div id="files" role="status"></div><button onclick="this.closest('dialog').close()">סגירה</button></dialog>
-<script src="../study/core.js"></script><script src="access.js?v=e11cecc3"></script><script>
+<script src="../study/core.js"></script><script src="access.js?v=75bc86d0b765"></script><script>
 const el=id=>document.getElementById(id),form=document.querySelector('form'),msg=el('msg'),dialog=document.querySelector('dialog')
 let bundle,preparing=false,courseReady=false,tab='easy',returnTab='easy'
 const params=new URLSearchParams(location.search)
 const quizLink=params.get('quiz')==='concepts'
 if(quizLink){
- el('intro').textContent='בוחן מושגים לתרגול עצמי · 18 שאלות קבועות עם משוב והסבר לכל תשובה.'
+ el('intro').textContent='בוחן מושגים לתרגול עצמי · 18 שאלות קבועות. אחרי כל בחירה מקבלים הסבר ויכולים לצפות בקטע מהשיעור או בשקף המקור.'
  form.querySelector('button').textContent='כניסה לבוחן התרגול'
 }
 // The class site's offline cache can return the previous guide during a background refresh.
-async function current(read){
+async function current(read,minimum='20261230.2'){
  for(const delay of [0,450,1100,2300]){
   if(delay)await new Promise(resolve=>setTimeout(resolve,delay))
   const data=await read()
-  if(!data||data.edition)return data
+  if(!data||data.edition>=minimum)return data
  }
  throw new Error('refresh')
+}
+// The lesson frames only receive the bytes of a requested, listed asset. No key is passed.
+function stopSources(){
+ for (const id of ['beginner','course']) {
+  try { el(id).contentWindow.stopLecture?.() } catch {}
+ }
+}
+window.readLectureAsset=async (sender, name, signal)=>{
+ const frame=el(tab==='easy'?'beginner':'course')
+ if(!bundle?.resources || frame.hidden || frame.contentWindow!==sender || document.hidden || dialog.open ||
+    !Object.prototype.hasOwnProperty.call(bundle.resources,name))throw new Error('inactive')
+ return Gate.media(bundle.resources[name],signal)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSources()})
+window.addEventListener('pagehide',stopSources)
+function goToReference(){
+ const ref=params.get('ref')
+ if(!ref || quizLink || tab!=='full' || !/^\d{1,3}$/.test(ref))return
+ const child=el('course').contentWindow
+ try {
+  if(typeof child.focusLecture==='function') child.focusLecture(Number(ref))
+  const url=new URL(location.href)
+  url.searchParams.delete('ref')
+  history.replaceState(history.state,'',url)
+ } catch {}
 }
 function syncCourse(){
  if(!courseReady)return
@@ -62,6 +87,7 @@ function syncCourse(){
  frame.postMessage({app:'negotiation',view:tab==='concepts'?'concepts':'study'},location.origin)
 }
 function select(view){
+ if(view!==tab)stopSources()
  tab=view
  for(const id of ['easy','full','concepts'])el(id).setAttribute('aria-pressed',id===view)
  el('beginner').hidden=view!=='easy'
@@ -101,7 +127,7 @@ async function start(ev){
   }
   bundle=await current(Gate.index)
   if(!bundle){form.hidden=false;msg.textContent='';return}
-  el('course').onload=()=>{courseReady=true;syncCourse()}
+  el('course').onload=()=>{courseReady=true;syncCourse();goToReference()}
   for(const [id,file] of [['beginner','Simple'],['course','Negotiation']])el(id).src=blob(bundle[file],'text/html;charset=utf-8')
   document.querySelector('main').hidden=true;el('desk').hidden=false
   let full=false
@@ -112,13 +138,14 @@ async function start(ev){
  finally{form.querySelector('button').disabled=false}
 }
 async function prepare(){
+ stopSources()
  dialog.showModal()
  if(preparing)return
  preparing=true
  const files=el('files')
  files.textContent='מכינים את הקבצים…'
  try{
-  const docs=await current(Gate.downloads)
+  const docs=await current(Gate.downloads,'20261230.1')
   files.textContent=''
   for(const [id,title] of [['Simple','הסבר פשוט'],['Negotiation','מדריך מלא וסימולציה']]){
    for(const ext of ['pdf','html']){
