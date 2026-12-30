@@ -537,6 +537,8 @@
     const now = alone ? inProgress() || nextIn(c.key) : nextLesson();
     return [h("div", { class: "row pad-x" }, link("לתרגל מכל ה" + plural(c.unit), "#practice?course=" + c.key), link("בוחן דמה בקורס", "#mock/" + c.key),
       c.key === "natsec" && h("a", { class: "btn", href: "/tzofen/review-notes/", target: "_blank", rel: "noopener" }, "חזרה על הבוחן", ic("l-arrow-up-right", "flip")),
+      c.key === "natsec" && h("a", { class: "btn", href: "/tzofen/review-notes/guide.html", target: "_blank", rel: "noopener" }, "מדריך וסימולציה", ic("l-arrow-up-right", "flip")),
+      c.key === "natsec" && h("a", { class: "btn", href: "/tzofen/review-notes/guide.html?quiz=2", target: "_blank", rel: "noopener" }, "בוחן תרגול ב׳", ic("l-arrow-up-right", "flip")),
       c.site && h("a", { class: "btn", href: c.site, target: "_blank", rel: "noopener" }, "לאתר הבוחן", ic("l-arrow-up-right", "flip"))), h("ul", { class: "classes" }, byDate(c.key).reverse().map(x => classItem(x, x === now)))];
   }
   let unfolded = null;   // the courses that are open in the list, so coming back finds the page as it was left

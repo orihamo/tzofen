@@ -66,8 +66,8 @@ const Gate = (() => {
     } catch (e) { return false; }
   }
   /* the review, or null if this device needs the class link */
-  async function index() {
-    const box = await load("pages-v2.json");
+  async function index(guide = false) {
+    const box = await load(guide ? "guide.json" : "pages-v2.json");
     const attempt = async () => { const ix = await unlock(box); put(KEY, raw); return ix; };
     const saved = raw || get(KEY);
     if (saved && /^[A-Za-z0-9_-]{43}$/.test(saved)) { try { await keep(ub64(saved + "=")); return await attempt(); } catch (e) { raw = key = null; } }   // the key was changed since: the class door
@@ -80,5 +80,6 @@ const Gate = (() => {
     fromLink = id || fromLink;
     return !!text.trim() && (id ? byClass(id) : byPassword(text));
   }
-  return {takeLink, enter, index};
+  const downloads = async () => unlock(await load("print.json"));
+  return {takeLink, enter, index, downloads};
 })();
