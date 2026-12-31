@@ -3712,6 +3712,28 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:dl-20270120-ai-54@tzofen-home
+DTSTAMP:20261231T000000Z
+DTSTART;TZID=Asia/Jerusalem:20270120T235900
+DTEND;TZID=Asia/Jerusalem:20270120T235900
+SUMMARY:הגשה: בינה מלאכותית ואוריינות אקדמית
+ : מטלה מס׳ 8 - להגיש כאן
+DESCRIPTION:למדה: https://lemida.biu.ac.il/mod/assign/view.php?id=33578
+ 17
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה מחר: בינה מלאכותית ואוריינות 
+ אקדמית: מטלה מס׳ 8 - להגיש כאן
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:הגשה בעוד שעתיים: בינה מלאכותית וא
+ וריינות אקדמית: מטלה מס׳ 8 - להגיש כאן
+TRIGGER:-PT2H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:dl-20270207-stats-18@tzofen-home
 DTSTAMP:20261231T000000Z
 DTSTART;TZID=Asia/Jerusalem:20270207T180000
