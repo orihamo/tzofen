@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>יסודות הביטחון הלאומי בישראל | צופן</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8f5;color:#142e3a;font:18px/1.55 Arial,sans-serif}
+[hidden]{display:none!important}main{max-width:29em;margin:clamp(28px,12vh,125px) auto;padding:24px}
+h1{font-size:clamp(29px,6vw,40px);margin:8px 0;line-height:1.18;letter-spacing:-.025em}
+small{color:#0a6558;font-weight:bold}label{display:block;font-weight:bold}
+input,button,a{color:inherit;font:inherit;border:1px solid #c6d8d3;background:white;border-radius:11px;padding:10px 15px}
+input{width:100%;margin:8px 0 14px;font-size:17px}button,a{font-weight:600;cursor:pointer;text-decoration:none}button:hover,a:hover{background:#d9f1e9}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #d18b1b;outline-offset:2px}
+form button,button[aria-pressed=true]{background:#08675c;color:white;border-color:#08675c}
+form button:hover{background:#074c45}#msg{font-size:16px;color:#70421b}
+#desk{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+nav{display:flex;justify-content:center;gap:6px;padding:6px 4px;border-bottom:1px solid #ceddd8}
+nav button{font-size:16px;padding:7px 14px;min-height:44px}
+iframe{border:0;width:100%;flex:1;min-height:0}
+dialog{max-width:min(450px,94vw);border:1px solid #cadbd4;color:inherit;border-radius:20px;padding:20px}
+dialog::backdrop{background:#142e3a88}dialog a{display:block;margin-bottom:9px}dialog h2{margin:0}
+@media(max-width:440px){nav{gap:4px}nav button{padding:6px 8px;font-size:15px}main{margin:8px auto}}
+nav a{display:flex;align-items:center;border-color:#08675c;color:#08675c}
+nav button,nav a{font-size:16px;line-height:1.2;padding:7px 12px}
+@media(max-width:520px){nav button,nav a{font-size:14px;padding:6px 5px}}
+@media(max-width:365px){nav button,nav a{font-size:13px;padding:5px 3px}}
+</style></head><body>
+<main><small>צופן &nbsp; / &nbsp; הכנה למבחן</small><h1>יסודות הביטחון הלאומי בישראל</h1>
+<p>מתחילים עם דוגמה בעברית פשוטה. כשמוכנים, עוברים לפרקים ולסימולציה.</p>
+<form hidden><label for="access">קישור לתיקיית הדרייב של הכיתה</label>
+<input dir="ltr" id="access" type="password" required autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/…" aria-describedby="hint">
+<button>כניסה לתרגול</button><p id="hint">מדביקים את הקישור לתיקייה הראשית של צופן, או את קישור הכניסה האישי לאתר הכיתה. גם סיסמת אתר הלימוד מתאימה. אין להזין סיסמה של גוגל או של האוניברסיטה.</p></form>
+<div id="msg" role="status">בודקים אם כבר נכנסתם לאתר הכיתה בדפדפן הזה…</div>
+<noscript>התרגול דורש דפדפן עם JavaScript.</noscript></main>
+<div id="desk" hidden><nav aria-label="בחירת מדריך"><button id="easy">הסבר פשוט</button><button id="full">לימוד וסימולציה</button><a id="other" href="?quiz=2">בוחן ב׳</a><button id="save">הורדה</button></nav>
+<iframe title="הסבר פשוט" id="beginner"></iframe><iframe title="לימוד וסימולציה" id="course" hidden></iframe></div>
+<dialog><h2>לימוד בלי אינטרנט</h2><p>ההורדה כוללת את המדריך והסימולציה הרגילה. בוחן ב׳ זמין באתר. קובץ PDF לקריאה ולהדפסה. לתרגול עם תשובות ומשוב פותחים את קובץ ה־HTML בדפדפן. ההתקדמות נשמרת בנפרד בכל גרסה.</p>
+<div id="files" role="status"></div><button onclick="this.closest('dialog').close()">סגירה</button></dialog>
+<script src="../study/core.js"></script><script src="access.js?v=3"></script><script>
+const el=id=>document.getElementById(id),form=document.querySelector('form'),msg=el('msg'),dialog=document.querySelector('dialog')
+const quiz=new URLSearchParams(location.search).get('quiz')==='2'
+const cardsRoute=new URLSearchParams(location.search).get('cards')==='1'
+if(quiz){
+ document.title='בוחן תרגול ב׳ · '+document.title
+ document.querySelector('h1').textContent='בוחן תרגול ב׳'
+ document.querySelector('main p').textContent='יסודות הביטחון הלאומי בישראל · 16 שאלות חדשות, עונים על 15. בסיום מקבלים ציון והסברים.'
+ el('full').textContent='בוחן ב׳'
+ el('course').title='בוחן תרגול ב׳'
+ el('other').href='guide.html'
+ el('other').textContent='למדריך'
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==el('beginner').contentWindow||!['study','review'].includes(e.data))return
+ select(true)
+ el('course').contentWindow.postMessage(e.data,location.origin)
+})
+let bundle,preparing=false
+function select(full){
+ el('easy').setAttribute('aria-pressed',!full)
+ el('full').setAttribute('aria-pressed',full)
+ el('beginner').hidden=full
+ el('course').hidden=!full
+ try{if(!quiz)sessionStorage.setItem('tzofen-natsec-tab',full?'full':'easy')}catch{}
+}
+function blob(data,type){return URL.createObjectURL(new Blob([data],{type}))}
+async function start(ev){
+ if(ev)ev.preventDefault()
+ form.querySelector('button').disabled=true
+ try{
+  if(ev){
+   const s=el('access').value.trim()
+   el('access').value=''
+   msg.textContent='בודקים את הקישור…'
+   if(!await Gate.enter(s)){msg.textContent='הכניסה לא הצליחה. נסו את הקישור לתיקייה הראשית של הכיתה, לא לתיקייה של קורס מסוים.';el('access').focus();return}
+  }
+  bundle=await Gate.index(true)
+  if(!bundle){form.hidden=false;msg.textContent='';return}
+  for(const [id,file] of [['beginner','easy'],['course','full']])el(id).src=blob(bundle[file],'text/html;charset=utf-8')+(id==='course'?(quiz?'#quiz2':cardsRoute?'#cards':''):'')
+  document.querySelector('main').hidden=true;el('desk').hidden=false
+  let full=true
+  try{full=quiz||cardsRoute||sessionStorage.getItem('tzofen-natsec-tab')!=='easy'||!!JSON.parse(localStorage.getItem('natsec.class.v3.guide'))?.mock?.start}catch{}
+  select(full)
+ }catch{msg.innerHTML='לא הצלחנו לטעון את התרגול. בדקו את החיבור ופתחו בדפדפן רגיל. <button onclick="location.reload()">ניסיון נוסף</button>'}
+ finally{form.querySelector('button').disabled=false}
+}
+async function prepare(){
+ dialog.showModal()
+ if(preparing)return
+ preparing=true
+ const files=el('files')
+ files.textContent='מכינים את הקבצים…'
+ try{
+  const docs=await Gate.downloads()
+  files.textContent=''
+  for(const [id,title] of [['easy','הסבר פשוט'],['full','מדריך מלא וסימולציה']]){
+   for(const ext of ['pdf','html']){
+    const a=document.createElement('a')
+    a.textContent=title+' · '+ext.toUpperCase();a.download='NatSec-'+id+'.'+ext
+    a.href=ext==='pdf'?blob(Uint8Array.from(atob(docs[id]),c=>c.charCodeAt(0)),'application/pdf'):blob(bundle[id],'text/html;charset=utf-8')
+    files.append(a)
+   }
+  }
+ }catch{files.textContent='ההורדה נכשלה. בדקו את החיבור, סגרו את החלון ונסו שוב.';preparing=false}
+}
+el('easy').onclick=()=>{el('course').contentWindow.postMessage('study-opened',location.origin);select(false)};el('full').onclick=()=>select(true);el('save').onclick=prepare
+form.onsubmit=start
+if(typeof Gate==='undefined'||typeof Core==='undefined')msg.innerHTML='הקבצים לא נטענו. <button onclick="location.reload()">ניסיון נוסף</button>'
+else{Gate.takeLink();start()}
+</script></body></html>

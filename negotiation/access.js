@@ -67,7 +67,7 @@ const Gate = (() => {
   }
   /* the list of classes, or null when no key on this phone opens it */
   async function index() {
-    const box = await load("guide.json");
+    const box = await load("guide.json?v=20261230.2");
     const attempt = async () => { const ix = await unlock(box); put(KEY, raw); return ix; };
     const saved = raw || get(KEY);
     if (saved && /^[A-Za-z0-9_-]{43}$/.test(saved)) { try { await keep(ub64(saved + "=")); return await attempt(); } catch (e) { raw = key = null; } }   // the key was changed since: the class door
@@ -80,6 +80,21 @@ const Gate = (() => {
     fromLink = id || fromLink;
     return !!text.trim() && (id ? byClass(id) : byPassword(text));
   }
-  const downloads = async () => unlock(await load("print.json"));
-  return {takeLink, enter, index, downloads};
+  const downloads = async () => unlock(await load("print.json?v=20261230.1"));
+  // Only handle content-addressed encrypted files in this guide's own directory.
+  async function media(id, signal) {
+    if (!key || !/^[a-f0-9]{32}$/.test(id)) throw new Error("locked");
+    const response = await fetch(AT + "media/" + id + ".bin", {
+      signal, credentials: "same-origin", referrerPolicy: "no-referrer", redirect: "error"
+    });
+    if (!response.ok || Number(response.headers.get("Content-Length")) > 8388608) throw new Error("media");
+    const data = new Uint8Array(await response.arrayBuffer());
+    if (signal.aborted || data.length < 29 || data.length > 8388608) throw new Error("media");
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+    if (Array.from(hash.slice(0, 16), x => x.toString(16).padStart(2, "0")).join("") !== id) throw new Error("digest");
+    return crypto.subtle.decrypt({
+      name: "AES-GCM", iv: data.subarray(0, 12), additionalData: enc.encode("tzofen/negotiation/media/v1")
+    }, key, data.subarray(12));
+  }
+  return {takeLink, enter, index, downloads, media};
 })();
